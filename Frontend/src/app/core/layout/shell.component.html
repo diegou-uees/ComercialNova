@@ -1,0 +1,74 @@
+<a class="saltar" href="#contenido-principal">Saltar al contenido</a>
+
+<mat-toolbar class="barra no-imprimir" role="banner">
+  <button mat-icon-button type="button" (click)="alternarMenu()"
+          [attr.aria-label]="esMovil() ? 'Abrir menú' : (colapsado() ? 'Expandir menú' : 'Colapsar menú')"
+          [attr.aria-expanded]="esMovil() ? abiertoMovil() : !colapsado()" aria-controls="menu-lateral">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <a routerLink="/dashboard" class="marca" aria-label="Comercial Nova, ir al inicio">
+    <mat-icon aria-hidden="true">hub</mat-icon>
+    <span>Comercial Nova</span>
+  </a>
+  <span class="cn-espaciador"></span>
+  
+  <button mat-button type="button" [matMenuTriggerFor]="menuUsuario" class="usuario" [attr.aria-label]="sesion.nombreVisible() + ', opciones de la cuenta'">
+    <mat-icon aria-hidden="true">account_circle</mat-icon>
+    <span class="usuario-nombre">{{ sesion.nombreVisible() }}</span>
+  </button>
+  <mat-menu #menuUsuario="matMenu">
+    <div class="info-sesion" role="note">
+      {{ sesion.nombreVisible() }} · {{ sesion.rol() }}
+    </div>
+    <a mat-menu-item routerLink="/cambiar-clave"><mat-icon>lock</mat-icon>Cambiar contraseña</a>
+    <button mat-menu-item type="button" (click)="cerrarSesion()">
+      <mat-icon>logout</mat-icon><span>Cerrar sesión</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<div class="progreso no-imprimir" aria-hidden="true">
+  @if (carga.activa()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+</div>
+
+<mat-sidenav-container class="contenedor" autosize>
+  <mat-sidenav id="menu-lateral" class="lateral no-imprimir" [class.colapsado]="colapsado() && !esMovil()"
+               [mode]="modo()" [opened]="abierto()" (closedStart)="abiertoMovil.set(false)" role="navigation"
+               aria-label="Menú principal">
+    <mat-nav-list>
+      @for (item of menu(); track item.ruta) {
+        @if (item.hijos) {
+          <div class="grupo" [attr.aria-label]="item.etiqueta">
+            @if (!colapsado() || esMovil()) {
+              <div class="grupo-titulo">{{ item.etiqueta }}</div>
+            }
+            @for (hijo of item.hijos; track hijo.ruta) {
+              <a mat-list-item [routerLink]="hijo.ruta" routerLinkActive="activo" #rla="routerLinkActive"
+                 [attr.aria-current]="rla.isActive ? 'page' : null"
+                 [matTooltip]="colapsado() && !esMovil() ? hijo.etiqueta : ''" matTooltipPosition="right">
+                <mat-icon matListItemIcon aria-hidden="true">{{ hijo.icono }}</mat-icon>
+                <span matListItemTitle>{{ hijo.etiqueta }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <a mat-list-item [routerLink]="item.ruta" routerLinkActive="activo" #rla="routerLinkActive"
+             [attr.aria-current]="rla.isActive ? 'page' : null"
+             [matTooltip]="colapsado() && !esMovil() ? item.etiqueta : ''" matTooltipPosition="right">
+            <mat-icon matListItemIcon aria-hidden="true">{{ item.icono }}</mat-icon>
+            <span matListItemTitle>{{ item.etiqueta }}</span>
+          </a>
+        }
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main id="contenido-principal" class="contenido" tabindex="-1">
+      <cn-breadcrumbs class="no-imprimir" />
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
