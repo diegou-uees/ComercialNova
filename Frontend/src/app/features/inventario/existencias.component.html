@@ -1,0 +1,76 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina titulo="Existencias" subtitulo="Disponible = físico − reservado.">
+    <button mat-stroked-button type="button" (click)="cargar()" [disabled]="cargando()"><mat-icon>refresh</mat-icon> Actualizar</button>
+  </cn-encabezado-pagina>
+
+  <section class="cn-tarjeta leyenda" aria-label="Significado de las cantidades">
+    <span class="item fisico"><mat-icon aria-hidden="true">inventory_2</mat-icon><strong>Físico:</strong> unidades en bodega.</span>
+    <span class="item reservado"><mat-icon aria-hidden="true">lock_clock</mat-icon><strong>Reservado:</strong> comprometido por reservas activas.</span>
+    <span class="item disponible"><mat-icon aria-hidden="true">check_circle</mat-icon><strong>Disponible:</strong> se puede reservar ahora.</span>
+  </section>
+
+  <section class="cn-tarjeta" aria-label="Filtros de existencias">
+    <form [formGroup]="filtros" class="cn-filtros">
+      <mat-form-field>
+        <mat-label>Buscar por SKU o producto</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input matInput formControlName="texto" type="search" autocomplete="off">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Bodega</mat-label>
+        <mat-select formControlName="bodegaId">
+          <mat-option [value]="null">Todas</mat-option>
+          @for (b of bodegas(); track b.bodegaId) { <mat-option [value]="b.bodegaId">{{ b.nombre }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-slide-toggle formControlName="soloDisponibles" class="toggle">Solo con disponible</mat-slide-toggle>
+    </form>
+  </section>
+
+  @if (error(); as e) {
+    <cn-panel-error [error]="e" (reintentar)="cargar()" />
+  } @else {
+    <div class="cn-tabla-contenedor" [attr.aria-busy]="cargando()">
+      <table mat-table [dataSource]="datos" matSort aria-label="Existencias por producto y bodega">
+        <ng-container matColumnDef="nombre">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Producto</th>
+          <td mat-cell *matCellDef="let s"><a [routerLink]="['/productos', s.productoId]">{{ s.nombre }}</a></td>
+        </ng-container>
+        <ng-container matColumnDef="sku">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>SKU</th>
+          <td mat-cell *matCellDef="let s"><code>{{ s.sku }}</code></td>
+        </ng-container>
+        <ng-container matColumnDef="bodega">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Bodega</th>
+          <td mat-cell *matCellDef="let s">{{ s.bodega }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cantidadFisica">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="cn-numero col-fisico">Físico</th>
+          <td mat-cell *matCellDef="let s" class="cn-numero col-fisico">{{ s.cantidadFisica }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cantidadReservada">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="cn-numero col-reservado">Reservado</th>
+          <td mat-cell *matCellDef="let s" class="cn-numero col-reservado">{{ s.cantidadReservada }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cantidadDisponible">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="cn-numero col-disponible">Disponible</th>
+          <td mat-cell *matCellDef="let s" class="cn-numero col-disponible" [class.bajo]="esBajo(s)">
+            <strong>{{ s.cantidadDisponible }}</strong>
+            @if (esBajo(s)) { <span class="marca-bajo">{{ s.cantidadDisponible <= 0 ? 'Sin stock' : 'Bajo' }}</span> }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
+      </table>
+      @if (!cargando() && datos.filteredData.length === 0) {
+        <cn-estado-vacio mensaje="No hay existencias que coincidan con los filtros." icono="warehouse" />
+      }
+      <mat-paginator [pageSize]="20" [pageSizeOptions]="[10, 20, 50, 100]" aria-label="Paginación de existencias" />
+    </div>
+    <p class="cn-nota">
+      Consultado: {{ consultadoEn() | fecha }}. “Bajo” = disponible menor o igual a {{ umbral }} (criterio configurable).
+      El stock mostrado no garantiza disponibilidad: el servidor decide al reservar.
+      @if (truncado()) { <strong class="cn-texto-advertencia">Se mostraron solo los primeros 1000 registros.</strong> }
+    </p>
+  }
+</div>
