@@ -1,5 +1,6 @@
 
 using System.Text.Json.Serialization;
+using ComercialNova.Api.BackgroundServices;
 using ComercialNova.Api.Configuration;
 using ComercialNova.Api.Middleware;
 using ComercialNova.Application;
@@ -44,6 +45,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSwaggerComercialNova();
+builder.Services.AddVencimientoReservas(builder.Configuration);
 
 builder.Services.AddHealthChecks()
     .AddCheck<HealthCheckPostgres>("postgresql");
