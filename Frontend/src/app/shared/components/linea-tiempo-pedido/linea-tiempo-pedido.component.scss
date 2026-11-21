@@ -1,0 +1,29 @@
+.linea { list-style: none; margin: 0; padding: 0; display: flex; gap: 0; }
+.paso { flex: 1 1 0; display: flex; flex-direction: column; align-items: flex-start; position: relative; padding-right: 12px; min-width: 0; }
+.paso::before {
+  content: ''; position: absolute; top: 17px; left: 36px; right: 0; height: 2px; background: var(--cn-gris-borde);
+}
+.paso:last-child::before { display: none; }
+.marca {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; z-index: 1;
+  border: 2px solid var(--cn-gris-borde); background: #fff; color: var(--cn-gris-texto);
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+}
+.texto { display: flex; flex-direction: column; margin-top: 6px; gap: 2px; }
+.titulo { font-weight: 500; font-size: 13px; }
+.fecha, .detalle { font-size: 12px; color: var(--cn-gris-texto); }
+.paso--completo .marca { background: var(--cn-exito); border-color: var(--cn-exito); color: #fff; }
+.paso--completo::before { background: var(--cn-exito); }
+.paso--actual .marca { border-color: var(--cn-azul); color: var(--cn-azul); background: var(--cn-azul-claro); }
+.paso--actual .titulo { color: var(--cn-azul); }
+.paso--interrumpido .marca { border-color: var(--cn-error); color: var(--cn-error); background: var(--cn-error-fondo); }
+.paso--pendiente { opacity: 0.75; }
+
+@media (max-width: 719px) {
+  .linea { flex-direction: column; gap: 12px; }
+  .paso { flex-direction: row; gap: 10px; }
+  .paso::before { display: none; }
+  .texto { margin-top: 0; }
+}
+
+.vence { color: var(--cn-advertencia); font-weight: 500; }

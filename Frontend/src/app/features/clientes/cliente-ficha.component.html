@@ -1,0 +1,74 @@
+<div class="cn-pagina">
+  @if (error(); as e) {
+    <cn-encabezado-pagina titulo="Cliente" />
+    <cn-panel-error [error]="e" (reintentar)="cargar()" [titulo]="e.status === 404 ? 'Cliente no encontrado' : 'No se pudo cargar el cliente'" />
+  } @else if (cliente(); as c) {
+    <cn-encabezado-pagina [titulo]="c.nombreRazonSocial" [subtitulo]="c.tipoIdentificacion + ' ' + c.identificacion">
+      <a mat-flat-button routerLink="/pedidos/nuevo" [queryParams]="{ clienteId: c.clienteId }" [disabled]="!c.activo">
+        <mat-icon>add_shopping_cart</mat-icon> Nuevo pedido
+      </a>
+    </cn-encabezado-pagina>
+
+    <div class="cn-rejilla">
+      <section class="cn-tarjeta" aria-labelledby="t-general">
+        <h2 id="t-general">Información general</h2>
+        <dl class="cn-datos">
+          <dt>Tipo de identificación</dt><dd>{{ c.tipoIdentificacion }}</dd>
+          <dt>Identificación</dt><dd>{{ c.identificacion }}</dd>
+          <dt>Nombre o razón social</dt><dd>{{ c.nombreRazonSocial }}</dd>
+          <dt>Estado</dt><dd>{{ c.activo ? 'Activo' : 'Inactivo (no admite pedidos nuevos)' }}</dd>
+        </dl>
+      </section>
+      <section class="cn-tarjeta" aria-labelledby="t-contacto">
+        <h2 id="t-contacto">Contacto</h2>
+        <dl class="cn-datos">
+          <dt>Correo</dt><dd>{{ c.correo ?? '—' }}</dd>
+          <dt>Teléfono</dt><dd>{{ c.telefono ?? '—' }}</dd>
+          <dt>Dirección</dt><dd>{{ c.direccion ?? '—' }}</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="cn-tarjeta" aria-labelledby="t-historial">
+      <h2 id="t-historial">Historial de pedidos</h2>
+      @if (errorHistorial(); as e) {
+        <cn-panel-error [error]="e" (reintentar)="cargar()" />
+      } @else if (historial().length === 0) {
+        <cn-estado-vacio mensaje="El cliente no tiene pedidos registrados." icono="receipt_long" />
+      } @else {
+        <div class="cn-tabla-contenedor">
+          <table mat-table [dataSource]="historial()" aria-label="Pedidos del cliente">
+            <ng-container matColumnDef="pedidoId">
+              <th mat-header-cell *matHeaderCellDef>Pedido</th>
+              <td mat-cell *matCellDef="let p"><a [routerLink]="['/pedidos', p.pedidoId]">#{{ p.pedidoId }}</a></td>
+            </ng-container>
+            <ng-container matColumnDef="fecha">
+              <th mat-header-cell *matHeaderCellDef>Fecha</th>
+              <td mat-cell *matCellDef="let p">{{ p.fecha | fecha }}</td>
+            </ng-container>
+            <ng-container matColumnDef="bodega">
+              <th mat-header-cell *matHeaderCellDef>Bodega</th>
+              <td mat-cell *matCellDef="let p">{{ p.bodega }}</td>
+            </ng-container>
+            <ng-container matColumnDef="usuario">
+              <th mat-header-cell *matHeaderCellDef>Vendedor</th>
+              <td mat-cell *matCellDef="let p">{{ p.usuario }}</td>
+            </ng-container>
+            <ng-container matColumnDef="total">
+              <th mat-header-cell *matHeaderCellDef class="cn-numero">Total</th>
+              <td mat-cell *matCellDef="let p" class="cn-numero">{{ p.total | dinero }}</td>
+            </ng-container>
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let p"><cn-estado-chip [estado]="p.estado" /></td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+            <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
+          </table>
+          <mat-paginator [length]="totalHistorial()" [pageIndex]="pagina" [pageSize]="10" [hidePageSize]="true"
+                         (page)="cambiarPagina($event)" aria-label="Paginación del historial" />
+        </div>
+      }
+    </section>
+  }
+</div>
