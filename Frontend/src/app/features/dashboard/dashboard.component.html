@@ -1,0 +1,109 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina titulo="Inicio" subtitulo="Indicadores calculados con datos de las Ventas.">
+    <mat-button-toggle-group [value]="dias()" (change)="cambiarPeriodo($event.value)" aria-label="Período de ventas" hideSingleSelectionIndicator>
+      <mat-button-toggle [value]="7">7 días</mat-button-toggle>
+      <mat-button-toggle [value]="30">30 días</mat-button-toggle>
+      <mat-button-toggle [value]="90">90 días</mat-button-toggle>
+    </mat-button-toggle-group>
+    <button mat-stroked-button type="button" (click)="cargar()"><mat-icon>refresh</mat-icon> Actualizar</button>
+  </cn-encabezado-pagina>
+
+  @if (resumen(); as r) {
+    <section class="kpis" aria-label="Indicadores principales">
+      <a class="cn-tarjeta kpi" routerLink="/productos">
+        <mat-icon aria-hidden="true">devices</mat-icon>
+        <span class="etiqueta">Productos activos</span>
+        <span class="valor">@if (r.productosActivos.error) { — } @else { {{ r.productosActivos.valor }} }</span>
+      </a>
+      <a class="cn-tarjeta kpi" routerLink="/pedidos" [queryParams]="{}">
+        <mat-icon aria-hidden="true">edit_note</mat-icon>
+        <span class="etiqueta">Pedidos pendientes (BORRADOR)</span>
+        <span class="valor">@if (r.pedidosBorrador.error) { — } @else { {{ r.pedidosBorrador.valor }} }</span>
+      </a>
+      <a class="cn-tarjeta kpi" routerLink="/pagos">
+        <mat-icon aria-hidden="true">lock_clock</mat-icon>
+        <span class="etiqueta">Pedidos reservados</span>
+        <span class="valor">@if (r.pedidosReservados.error) { — } @else { {{ r.pedidosReservados.valor }} }</span>
+      </a>
+      <div class="cn-tarjeta kpi">
+        <mat-icon aria-hidden="true">paid</mat-icon>
+        <span class="etiqueta">Ventas últimos {{ dias() }} días</span>
+        <span class="valor">@if (r.ventas.valor; as v) { {{ v.total | dinero }} } @else { — }</span>
+        @if (r.ventas.valor; as v) { <span class="nota">{{ v.pedidos }} pedidos facturados o entregados</span> }
+      </div>
+    </section>
+
+    <div class="rejilla-principal">
+      <section class="cn-tarjeta" aria-labelledby="t-ventas">
+        <h2 id="t-ventas">Ventas por día</h2>
+        @if (r.ventas.error; as e) {
+          <p class="cn-texto-error">No se pudieron calcular las ventas: {{ e.mensaje }}</p>
+        } @else if (r.ventas.valor; as v) {
+          <cn-grafico-ventas [serie]="v.serie" />
+          <p class="cn-nota">Pedidos FACTURADO y ENTREGADO agrupados por fecha de registro del pedido (hora de Ecuador).
+            @if (r.ventas.truncado) { <strong class="cn-texto-advertencia">Datos truncados por el tope de consulta.</strong> }</p>
+        }
+      </section>
+
+      <section class="cn-tarjeta" aria-labelledby="t-vencer">
+        <h2 id="t-vencer">Reservas próximas a vencer (≤ {{ ventanaAlerta }} min)</h2>
+        @if (r.porVencer.error; as e) {
+          <p class="cn-texto-error">{{ e.mensaje }}</p>
+        } @else if (r.porVencer.valor?.length) {
+          <ul class="lista">
+            @for (p of r.porVencer.valor; track p.pedidoId) {
+              <li>
+                <a [routerLink]="['/pedidos', p.pedidoId]">Pedido #{{ p.pedidoId }}</a> · {{ p.cliente }}
+                <span [class]="p.minutos < 0 ? 'cn-texto-error' : 'cn-texto-advertencia'">
+                  {{ p.minutos < 0 ? 'expiró ' + (p.vence | fecha: 'hora') : 'vence ' + (p.vence | fecha: 'hora') + ' (' + p.minutos + ' min)' }}
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="cn-texto-secundario">Ninguna reserva vence en los próximos {{ ventanaAlerta }} minutos.</p>
+        }
+        @if (r.porVencer.truncado) { <p class="cn-nota">Se revisaron los 20 pedidos reservados más recientes.</p> }
+      </section>
+
+      <section class="cn-tarjeta" aria-labelledby="t-stock">
+        <h2 id="t-stock">Stock bajo (disponible ≤ {{ umbral }})</h2>
+        @if (r.stockBajo.error; as e) {
+          <p class="cn-texto-error">{{ e.mensaje }}</p>
+        } @else if (r.stockBajo.valor?.length) {
+          <ul class="lista">
+            @for (s of r.stockBajo.valor!.slice(0, 8); track s.productoId + '-' + s.bodegaId) {
+              <li><a [routerLink]="['/productos', s.productoId]"><code>{{ s.sku }}</code></a> {{ s.bodega }}
+                <strong [class]="s.cantidadDisponible <= 0 ? 'cn-texto-error' : 'cn-texto-advertencia'">{{ s.cantidadDisponible }} disp.</strong></li>
+            }
+          </ul>
+          @if (r.stockBajo.valor!.length > 8) { <a routerLink="/inventario/existencias">Ver {{ r.stockBajo.valor!.length }} en existencias</a> }
+        } @else {
+          <p class="cn-texto-secundario">Sin productos con stock bajo.</p>
+        }
+      </section>
+
+      <section class="cn-tarjeta ancho" aria-labelledby="t-mov">
+        <h2 id="t-mov">Últimos movimientos de inventario</h2>
+        @if (r.movimientos.error; as e) {
+          <p class="cn-texto-error">{{ e.mensaje }}</p>
+        } @else {
+          <ul class="lista">
+            @for (m of r.movimientos.valor ?? []; track m.movimientoId) {
+              <li>
+                <span class="cn-texto-secundario">{{ m.fecha | fecha }}</span>
+                <cn-estado-chip [estado]="m.tipo" tipo="movimiento" />
+                {{ m.cantidad }} × <code>{{ m.sku }}</code> · {{ m.bodega }}
+                @if (m.pedidoId) { · <a [routerLink]="['/pedidos', m.pedidoId]">#{{ m.pedidoId }}</a> }
+              </li>
+            } @empty { <li class="cn-texto-secundario">Sin movimientos.</li> }
+          </ul>
+          <a routerLink="/inventario/kardex">Ir al Kardex</a>
+        }
+      </section>
+    </div>
+    <p class="cn-nota">Actualizado: {{ actualizado() | fecha }}. {{ dependencia.detalle }}</p>
+  } @else {
+    <p class="cn-texto-secundario" role="status">Cargando indicadores…</p>
+  }
+</div>

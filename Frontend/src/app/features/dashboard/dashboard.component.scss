@@ -1,0 +1,19 @@
+.kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.kpi {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 12px; align-items: center;
+  text-decoration: none; color: inherit;
+  mat-icon { grid-row: 1 / span 2; font-size: 32px; width: 32px; height: 32px; color: var(--cn-azul-medio); }
+  .etiqueta { font-size: 13px; color: var(--cn-gris-texto); }
+  .valor { font-size: 26px; font-weight: 700; color: var(--cn-azul); }
+  .nota { grid-column: 1 / -1; font-size: 12px; color: var(--cn-gris-texto); margin-top: 4px; }
+}
+a.kpi:hover { border-color: var(--cn-azul-medio); }
+.rejilla-principal { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; }
+.rejilla-principal > section:first-child { grid-row: span 2; }
+.ancho { grid-column: 1 / -1; }
+.lista { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.lista li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media (max-width: 959px) {
+  .rejilla-principal { grid-template-columns: 1fr; }
+  .rejilla-principal > section:first-child { grid-row: auto; }
+}
