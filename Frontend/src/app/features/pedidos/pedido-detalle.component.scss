@@ -1,0 +1,11 @@
+h2 { margin: 0 !important; }
+.estado cn-linea-tiempo-pedido { display: block; margin-top: 16px; }
+.tabla-detalle { width: 100%; border-collapse: collapse; }
+.tabla-detalle th, .tabla-detalle td { padding: 8px 10px; border-bottom: 1px solid var(--cn-gris-borde); text-align: left; vertical-align: middle; }
+.tabla-detalle thead th { font-weight: 500; color: var(--cn-gris-texto); font-size: 13px; }
+.tabla-detalle tfoot th { font-weight: 400; color: var(--cn-gris-texto); }
+.tabla-detalle tfoot .total th, .tabla-detalle tfoot .total td { font-weight: 700; font-size: 15px; color: var(--cn-azul); }
+.reservas { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ico { font-size: 18px; width: 18px; height: 18px; vertical-align: text-bottom; }
+p { margin: 4px 0; }
+mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
