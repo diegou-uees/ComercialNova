@@ -1,13 +1,22 @@
 import { Routes } from '@angular/router';
+import { autenticadoGuard, invitadoGuard } from './core/guards/autenticado.guard';
 import { ShellComponent } from './core/layout/shell.component';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    canActivate: [invitadoGuard],
+    title: 'Iniciar sesión · Comercial Nova',
+    loadComponent: () => import('./core/auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
+    canActivate: [autenticadoGuard],
     data: { breadcrumb: 'Inicio' },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'cambiar-clave', loadComponent: () => import('./core/auth/cambiar-clave.component').then(m => m.CambiarClaveComponent) },
       {
         path: 'dashboard',
         title: 'Inicio · Comercial Nova',
