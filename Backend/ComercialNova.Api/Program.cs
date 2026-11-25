@@ -52,6 +52,17 @@ builder.Services.AddVencimientoReservas(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddCheck<HealthCheckPostgres>("postgresql");
 
+// Configuración CORS para Angular.
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // Construcción de la aplicación.
 var app = builder.Build();
 
@@ -70,6 +81,9 @@ if (app.Environment.IsDevelopment() ||
 
 // Enrutamiento.
 app.UseRouting();
+
+// Habilitar CORS antes de la autenticación.
+app.UseCors("AngularFrontend");
 
 // Seguridad.
 app.UseAuthentication();
