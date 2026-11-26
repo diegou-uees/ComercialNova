@@ -22,4 +22,13 @@ export const MENU_PRINCIPAL: ElementoMenu[] = [
       { etiqueta: 'Reservas', icono: 'lock_clock', ruta: '/inventario/reservas' },
     ],
   },
+  {
+    etiqueta: 'Administración',
+    icono: 'admin_panel_settings',
+    ruta: '/admin',
+    hijos: [
+      { etiqueta: 'Usuarios y roles', icono: 'manage_accounts', ruta: '/admin/usuarios' },
+      { etiqueta: 'Parámetros', icono: 'tune', ruta: '/admin/configuracion' },
+    ],
+  },
 ];

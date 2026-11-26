@@ -1,3 +1,4 @@
+import { administradorGuard, parametrosResolver } from './core/guards/administracion.guard';
 import { Routes } from '@angular/router';
 import { autenticadoGuard, invitadoGuard } from './core/guards/autenticado.guard';
 import { ShellComponent } from './core/layout/shell.component';
@@ -13,6 +14,7 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     canActivate: [autenticadoGuard],
+    resolve: { parametros: parametrosResolver },
     data: { breadcrumb: 'Inicio' },
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -29,6 +31,16 @@ export const routes: Routes = [
       { path: 'pagos', data: { breadcrumb: 'Pagos' }, loadChildren: () => import('./features/pagos/pagos.routes') },
       { path: 'facturas', data: { breadcrumb: 'Facturación' }, loadChildren: () => import('./features/facturacion/facturacion.routes') },
       { path: 'entregas', data: { breadcrumb: 'Entregas' }, loadChildren: () => import('./features/entregas/entregas.routes') },
+      {
+        path: 'admin',
+        canActivate: [administradorGuard],
+        data: { breadcrumb: 'Administración' },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'usuarios' },
+          { path: 'usuarios', data: { breadcrumb: 'Usuarios y roles' }, loadChildren: () => import('./features/usuarios/usuarios.routes') },
+          { path: 'configuracion', data: { breadcrumb: 'Parámetros' }, loadChildren: () => import('./features/configuracion/configuracion.routes') },
+        ],
+      },
       {
         path: 'acceso-denegado',
         title: 'Acceso denegado · Comercial Nova',
