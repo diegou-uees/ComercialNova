@@ -1,0 +1,13 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ConfiguracionService, EstadoSalud } from './configuracion.service';
+import { Parametro, ParametrosOperativosService } from '../../core/services/parametros-operativos.service';
+@Component({selector:'cn-configuracion',imports:[FormsModule],template:`<div class="cn-pagina"><h1>Parámetros operativos</h1><button (click)="cargar()" [disabled]="ocupado()">Actualizar</button><section class="cn-tarjeta"><h2>Conexión con la API</h2><p>{{apiUrl || 'Proxy'}} · {{salud()?.detalle || 'Consultando…'}}</p></section><section class="cn-tarjeta"><h2>Configuración</h2><p>Los cambios de duración afectan únicamente las nuevas reservas. Otros usuarios reciben los parámetros al volver a iniciar sesión o recargar la aplicación.</p>@if(mensaje()){<p role="status">{{mensaje()}}</p>}@for(p of parametros();track p.clave){<form #form="ngForm" (ngSubmit)="guardar(p)"><label>{{p.clave}}<small>{{p.descripcion}}</small>@if(p.clave==='ZONA_HORARIA'){<select name="valor" [(ngModel)]="p.valor"><option>America/Guayaquil</option><option>Pacific/Galapagos</option><option>UTC</option></select>}@else{<input name="valor" required type="text" inputmode="numeric" pattern="[0-9]+" [(ngModel)]="p.valor">}</label><button [disabled]="form.invalid || ocupado()">Guardar</button></form>}@empty{<p>No hay parámetros disponibles.</p>}</section></div>`,styles:[`form{display:flex;align-items:end;gap:12px;padding:12px 0;border-bottom:1px solid #ddd}label{display:grid;gap:5px;flex:1}small{color:#526176}input,select,button{padding:8px;border:1px solid #aab5c4;border-radius:5px;font:inherit}button{background:#17365d;color:white;cursor:pointer}button:disabled{opacity:.5}`]})
+export class ConfiguracionComponent implements OnInit {
+ private servicio=inject(ConfiguracionService);private api=inject(ParametrosOperativosService);apiUrl=environment.apiUrl;salud=signal<EstadoSalud|null>(null);parametros=signal<Parametro[]>([]);mensaje=signal('');ocupado=signal(false);
+ ngOnInit(){this.cargar();}
+ cargar(){this.servicio.salud().subscribe(s=>this.salud.set(s));this.ocupado.set(true);this.api.cargar().pipe(finalize(()=>this.ocupado.set(false))).subscribe({next:p=>this.parametros.set(p),error:e=>this.mensaje.set(e.mensaje||'Error al consultar parámetros.')});}
+ guardar(p:Parametro){this.ocupado.set(true);this.api.guardar(p.clave,p.valor).pipe(finalize(()=>this.ocupado.set(false))).subscribe({next:()=>{this.mensaje.set('Parámetro guardado.');this.cargar();},error:e=>this.mensaje.set(e.mensaje||'Valor no permitido.')});}
+}
