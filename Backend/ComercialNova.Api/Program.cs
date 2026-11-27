@@ -44,11 +44,24 @@ builder.Services.Configure<ApiBehaviorOptions>(o =>
 builder.Services.AddProblemDetails();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSeguridadComercialNova(builder.Configuration);
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<ComercialNova.Application.Interfaces.CredencialUsuario>, Microsoft.AspNetCore.Identity.PasswordHasher<ComercialNova.Application.Interfaces.CredencialUsuario>>();
 builder.Services.AddSwaggerComercialNova();
 builder.Services.AddVencimientoReservas(builder.Configuration);
 
 builder.Services.AddHealthChecks()
     .AddCheck<HealthCheckPostgres>("postgresql");
+
+// Configuración CORS para Angular.
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 // Construcción de la aplicación.
 var app = builder.Build();
@@ -68,6 +81,13 @@ if (app.Environment.IsDevelopment() ||
 
 // Enrutamiento.
 app.UseRouting();
+
+// Habilitar CORS antes de la autenticación.
+app.UseCors("AngularFrontend");
+
+// Seguridad.
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Endpoints.
 app.MapControllers();

@@ -1,0 +1,11 @@
+<div class="cn-pagina"><h1>Movimientos de inventario</h1><p>Ingresos, ajustes y salidas de mercadería. Las reservas no se modifican.</p><a routerLink="/inventario/kardex">Consultar Kardex</a>
+<section class="cn-tarjeta"><fieldset [disabled]="ocupado()"><legend>Registrar movimiento</legend>
+<label>Buscar producto por nombre o SKU<input [(ngModel)]="texto" (keyup.enter)="buscar()"></label><button type="button" (click)="buscar()" [disabled]="buscando()">Buscar</button><button (click)="buscar(pagina-1)" [disabled]="pagina<=1||buscando()">Anterior</button><button (click)="buscar(pagina+1)" [disabled]="pagina*50>=total||buscando()">Siguiente</button><span> Página {{pagina}} · {{total}} productos</span>
+<label>Producto<select [ngModel]="productoId" (ngModelChange)="productoId=$event; consultar()"><option [ngValue]="null">Seleccione</option>@for(p of productos();track p.productoId){<option [ngValue]="p.productoId">{{p.sku}} · {{p.nombre}}</option>}</select></label>
+<label>Bodega<select [ngModel]="bodegaId" (ngModelChange)="bodegaId=$event; consultar()"><option [ngValue]="null">Seleccione</option>@for(b of bodegas();track b.bodegaId){<option [ngValue]="b.bodegaId">{{b.nombre}}</option>}</select></label>
+@if(listo()){<div class="datos"><span>Físico: <b>{{fisico}}</b></span><span>Reservado: <b>{{reservado}}</b></span><span>Disponible: <b>{{fisico-reservado}}</b></span></div>}
+<label>Tipo<select [(ngModel)]="tipo"><option value="ENTRADA">Ingreso de mercadería</option><option value="AJUSTE_POS">Ajuste positivo</option><option value="AJUSTE_NEG">Ajuste negativo</option><option value="SALIDA">Salida por daño o pérdida</option></select></label>
+<label>Cantidad<input type="number" min="1" step="1" [(ngModel)]="cantidad"></label><label>Referencia<input maxlength="120" [(ngModel)]="referencia"></label><label>Motivo obligatorio<textarea maxlength="1000" rows="3" [(ngModel)]="motivo"></textarea></label>
+@if(listo()){<p>Físico previsto: {{nuevo}} · Disponible previsto: {{nuevo-reservado}}</p>@if(nuevo<reservado){<p role="alert">No puede afectar unidades reservadas.</p>}}
+<button type="button" (click)="guardar()" [disabled]="!valido||ocupado()">Registrar movimiento</button></fieldset>
+@if(error()){<p role="alert">{{error()}}</p>}@if(exito()){<p role="status">{{exito()}}</p>}</section></div>

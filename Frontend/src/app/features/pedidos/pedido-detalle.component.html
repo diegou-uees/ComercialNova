@@ -1,0 +1,174 @@
+<div class="cn-pagina">
+  @if (errorCarga(); as e) {
+    <cn-encabezado-pagina [titulo]="'Pedido #' + id()" />
+    <cn-panel-error [error]="e" (reintentar)="cargar()" [titulo]="e.status === 404 ? 'Pedido no encontrado' : 'No se pudo cargar el pedido'" />
+  } @else if (pedido(); as p) {
+    <cn-encabezado-pagina [titulo]="'Pedido #' + p.pedidoId" [subtitulo]="p.cliente + ' · ' + p.bodega">
+      @if (acciones().reservar) {
+        <button mat-flat-button type="button" (click)="confirmarReserva()" [disabled]="procesando() !== null" [cnOcupado]="procesando() === 'reservar'">
+          @if (procesando() === 'reservar') { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>lock_clock</mat-icon> }
+          {{ procesando() === 'reservar' ? 'Reservando…' : 'Confirmar reserva' }}
+        </button>
+      }
+      @if (p.estado === 'RESERVADO') {
+        <a mat-flat-button class="cn-boton-exito" [routerLink]="['/pagos', p.pedidoId]" [disabled]="!acciones().pagar || procesando() !== null">
+          <mat-icon>payments</mat-icon> Confirmar pago
+        </a>
+      }
+      @if (acciones().entregar) {
+        <button mat-flat-button class="cn-boton-exito" type="button" (click)="confirmarEntrega()" [disabled]="procesando() !== null" [cnOcupado]="procesando() === 'entregar'">
+          @if (procesando() === 'entregar') { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>local_shipping</mat-icon> }
+          {{ procesando() === 'entregar' ? 'Registrando entrega…' : 'Confirmar entrega' }}
+        </button>
+      }
+      @if (p.facturaId) {
+        <a mat-stroked-button [routerLink]="['/facturas', p.facturaId]"><mat-icon>request_quote</mat-icon> Ver factura</a>
+      }
+      @if (acciones().cancelar) {
+        <button mat-stroked-button type="button" (click)="confirmarCancelacion()" [disabled]="procesando() !== null" [cnOcupado]="procesando() === 'cancelar'">
+          <mat-icon>block</mat-icon> Cancelar pedido
+        </button>
+      }
+    </cn-encabezado-pagina>
+
+    <section class="cn-tarjeta estado" aria-labelledby="t-proceso">
+      <div class="cn-fila">
+        <h2 id="t-proceso">Proceso comercial</h2>
+        <span class="cn-espaciador"></span>
+        <cn-estado-chip [estado]="p.estado" />
+      </div>
+      <cn-linea-tiempo-pedido [pedido]="p" />
+    </section>
+
+    <!-- Resultado de la ultima operacion (region viva para lectores de pantalla) -->
+    <div aria-live="polite">
+      @if (errorStock(); as e) {
+        <cn-problema-stock [error]="e" (nuevoPedido)="crearPedidoDesdeEste()" (cancelarPedido)="confirmarCancelacion()" />
+      }
+      @if (errorOperacion(); as e) {
+        <cn-panel-error [error]="e" [reintentable]="false"
+          [titulo]="e.status === 403 ? 'Operación no permitida para su rol' : 'La operación no se completó'" />
+      }
+    </div>
+
+    @if (p.estado === 'RESERVA_VENCIDA') {
+      <div class="cn-aviso cn-aviso--advertencia" role="status">
+        <mat-icon aria-hidden="true">timer_off</mat-icon>
+        <div>
+          <p><strong>La reserva expiró sin pago y el stock se liberó.</strong></p>
+          @if (!renovarPermitido) {
+            <p>El sistema no permite volver a reservar este pedido.
+              Cancélelo o registre un pedido nuevo con las mismas líneas.</p>
+            <button mat-stroked-button type="button" (click)="crearPedidoDesdeEste()"><mat-icon>content_copy</mat-icon> Crear pedido nuevo con estas líneas</button>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="cn-rejilla">
+      <section class="cn-tarjeta" aria-labelledby="t-cliente">
+        <h2 id="t-cliente">Cliente</h2>
+        <dl class="cn-datos">
+          <dt>Nombre</dt><dd><a [routerLink]="['/clientes', p.clienteId]">{{ p.cliente }}</a></dd>
+          @if (cliente(); as c) {
+            <dt>Identificación</dt><dd>{{ c.tipoIdentificacion }} {{ c.identificacion }}</dd>
+            <dt>Correo</dt><dd>{{ c.correo ?? '—' }}</dd>
+            <dt>Teléfono</dt><dd>{{ c.telefono ?? '—' }}</dd>
+          }
+        </dl>
+      </section>
+      <section class="cn-tarjeta" aria-labelledby="t-pedido">
+        <h2 id="t-pedido">Pedido</h2>
+        <dl class="cn-datos">
+          <dt>Fecha</dt><dd>{{ p.fecha | fecha }}</dd>
+          <dt>Vendedor</dt><dd>{{ p.usuario }}</dd>
+          <dt>Bodega</dt><dd>{{ p.bodega }}</dd>
+          <dt>Observaciones</dt><dd>{{ p.observaciones ?? '—' }}</dd>
+        </dl>
+      </section>
+      <section class="cn-tarjeta" aria-labelledby="t-reserva">
+        <h2 id="t-reserva">Reserva</h2>
+        @switch (estadoReservaPago()) {
+          @case ('vigente') {
+            <p class="cn-texto-exito"><mat-icon class="ico" aria-hidden="true">lock_clock</mat-icon> Vigente hasta {{ vencimiento() | fecha }}</p>
+            <p [class]="(minutos() ?? 0) <= alertaVencimiento ? 'cn-texto-advertencia' : 'cn-texto-secundario'">
+              Quedan aproximadamente {{ minutos() }} min (hora de su equipo).
+            </p>
+          }
+          @case ('vencida') {
+            <p class="cn-texto-error"><mat-icon class="ico" aria-hidden="true">timer_off</mat-icon> Vencida el {{ vencimiento() | fecha }}.</p>
+            <p class="cn-nota">El servidor la marcará como vencida en su próximo ciclo y no aceptará el pago.</p>
+          }
+          @case ('incompleta') { <p class="cn-texto-error">Reserva incompleta: el pago no está permitido.</p> }
+          @case ('sin-reserva') { <p class="cn-texto-secundario">Sin reserva confirmada. No se puede pagar.</p> }
+          @default {
+            @if (p.reservas.length) {
+              <p class="cn-texto-secundario">Reservas {{ p.estado === 'ENTREGADO' ? 'consumidas en la entrega' : 'cerradas' }}.</p>
+            } @else { <p class="cn-texto-secundario">No aplica.</p> }
+          }
+        }
+        @if (p.reservas.length) {
+          <ul class="reservas">
+            @for (r of p.reservas; track r.reservaId) {
+              <li><cn-estado-chip [estado]="r.estado" tipo="reserva" /> {{ r.cantidad }} u. · vence {{ r.fechaVencimiento | fecha }}</li>
+            }
+          </ul>
+        }
+      </section>
+      <section class="cn-tarjeta" aria-labelledby="t-pago">
+        <h2 id="t-pago">Pago, factura y entrega</h2>
+        <dl class="cn-datos">
+          <dt>Pago</dt>
+          <dd>@if (p.pago; as pago) { {{ pago.monto | dinero }} · {{ pago.metodo }} · {{ pago.fecha | fecha }} } @else { Pendiente }</dd>
+          <dt>Referencia</dt><dd>{{ p.pago?.referencia ?? '—' }}</dd>
+          <dt>Factura</dt>
+          <dd>@if (p.facturaId) { <a [routerLink]="['/facturas', p.facturaId]">Ver factura interna</a> } @else { No emitida }</dd>
+          <dt>Entrega</dt>
+          <dd>@if (p.estado === 'ENTREGADO') { Entregado · <a routerLink="/inventario/kardex" [queryParams]="{ pedidoId: p.pedidoId }">ver Kardex</a> } @else { Pendiente }</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="cn-tarjeta" aria-labelledby="t-productos">
+      <div class="cn-fila">
+        <h2 id="t-productos">Productos</h2>
+        <span class="cn-espaciador"></span>
+        <span class="cn-nota">Existencias en {{ p.bodega }} consultadas {{ stockConsultado() | fecha: 'hora' }}</span>
+      </div>
+      <div class="cn-tabla-contenedor">
+        <table class="tabla-detalle" aria-label="Productos del pedido">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" class="cn-numero">Cantidad</th>
+              <th scope="col" class="cn-numero">Precio</th>
+              <th scope="col" class="cn-numero">Subtotal</th>
+              <th scope="col">Existencias actuales</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of p.detalles; track d.detalleId) {
+              <tr>
+                <td><code>{{ d.sku }}</code> {{ d.descripcionSnapshot }}</td>
+                <td class="cn-numero">{{ d.cantidad }}</td>
+                <td class="cn-numero">{{ d.precioUnitario | dinero }}</td>
+                <td class="cn-numero">{{ d.subtotal | dinero }}</td>
+                <td>
+                  @if (stockDe(d.productoId); as s) {
+                    <cn-cantidades-stock [fisico]="s.cantidadFisica" [reservado]="s.cantidadReservada" [disponible]="s.cantidadDisponible" />
+                  } @else { <span class="cn-texto-secundario">Sin existencias registradas</span> }
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" colspan="3" class="cn-numero">Subtotal</th><td class="cn-numero">{{ p.subtotal | dinero }}</td><td></td></tr>
+            <tr><th scope="row" colspan="3" class="cn-numero">Impuesto</th><td class="cn-numero">{{ p.impuesto | dinero }}</td><td></td></tr>
+            <tr class="total"><th scope="row" colspan="3" class="cn-numero">Total</th><td class="cn-numero">{{ p.total | dinero }}</td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="cn-nota">Precios y descripciones congelados al registrar el pedido. Las existencias son informativas.</p>
+    </section>
+  }
+</div>

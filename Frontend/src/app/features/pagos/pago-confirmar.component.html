@@ -1,0 +1,102 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina [titulo]="'Confirmar pago · Pedido #' + id()" subtitulo="Pago simulado.">
+    <a mat-stroked-button [routerLink]="['/pedidos', id()]"><mat-icon>receipt_long</mat-icon> Ver pedido</a>
+  </cn-encabezado-pagina>
+
+  @if (errorCarga(); as e) {
+    <cn-panel-error [error]="e" (reintentar)="verificar()" [titulo]="e.status === 404 ? 'Pedido no encontrado' : 'No se pudo verificar el pedido'" />
+  } @else if (pedido(); as p) {
+    @if (factura(); as f) {
+      <section class="cn-aviso cn-aviso--exito" role="status" aria-live="polite">
+        <mat-icon aria-hidden="true">task_alt</mat-icon>
+        <div>
+          <p><strong>Pago confirmado y factura interna {{ f.numero }} emitida por {{ f.total | dinero }}.</strong></p>
+          <p>El pedido quedó en estado {{ p.estado }}. Las reservas se conservan hasta la entrega.</p>
+          <div class="cn-fila enlaces">
+            <a mat-flat-button [routerLink]="['/facturas', f.facturaId]"><mat-icon>request_quote</mat-icon> Ver factura</a>
+            <a mat-stroked-button [routerLink]="['/pedidos', p.pedidoId]">Ir al pedido</a>
+            <a mat-stroked-button routerLink="/entregas">Ir a entregas</a>
+          </div>
+        </div>
+      </section>
+    }
+
+    <div class="cn-rejilla">
+      <section class="cn-tarjeta" aria-labelledby="t-pedido">
+        <h2 id="t-pedido">Pedido y cliente</h2>
+        <dl class="cn-datos">
+          <dt>Estado</dt><dd><cn-estado-chip [estado]="p.estado" /></dd>
+          <dt>Cliente</dt><dd>{{ p.cliente }}</dd>
+          @if (cliente(); as c) { <dt>Identificación</dt><dd>{{ c.tipoIdentificacion }} {{ c.identificacion }}</dd> }
+          <dt>Bodega</dt><dd>{{ p.bodega }}</dd>
+          <dt>Productos</dt><dd>{{ p.detalles.length }}</dd>
+          <dt>Subtotal</dt><dd>{{ p.subtotal | dinero }}</dd>
+          <dt>Impuesto</dt><dd>{{ p.impuesto | dinero }}</dd>
+          <dt>Total a pagar</dt><dd class="total">{{ p.total | dinero }}</dd>
+        </dl>
+      </section>
+
+      <section class="cn-tarjeta" aria-labelledby="t-reserva" aria-live="polite">
+        <h2 id="t-reserva">Verificación de reserva</h2>
+        @switch (estadoReserva()) {
+          @case ('vigente') {
+            <div class="cn-aviso cn-aviso--exito"><mat-icon aria-hidden="true">verified</mat-icon>
+              <p>Reserva activa y completa hasta <strong>{{ vencimiento() | fecha }}</strong>.</p></div>
+          }
+          @case ('vencida') {
+            <div class="cn-aviso cn-aviso--error" role="alert"><mat-icon aria-hidden="true">timer_off</mat-icon>
+              <p>La reserva venció el {{ vencimiento() | fecha }}. El servidor no aceptará el pago.</p></div>
+          }
+          @case ('incompleta') {
+            <div class="cn-aviso cn-aviso--error" role="alert"><mat-icon aria-hidden="true">block</mat-icon><p>La reserva está incompleta. No se puede pagar.</p></div>
+          }
+          @case ('sin-reserva') {
+            <div class="cn-aviso cn-aviso--error" role="alert"><mat-icon aria-hidden="true">block</mat-icon>
+              <p>El pedido no tiene una reserva confirmada (estado {{ p.estado }}). Confirme la reserva antes de pagar.</p></div>
+          }
+          @default {
+            <div class="cn-aviso cn-aviso--info"><mat-icon aria-hidden="true">info</mat-icon><p>El pedido está en estado {{ p.estado }}; no corresponde un pago.</p></div>
+          }
+        }
+        <p class="cn-nota">Verificado con el servidor: {{ verificadoEn() | fecha }}. El servidor vuelve a validar la reserva al confirmar el pago.</p>
+        <button mat-button type="button" (click)="verificar()" [disabled]="procesando()"><mat-icon>refresh</mat-icon> Volver a verificar</button>
+      </section>
+    </div>
+
+    @if (!factura()) {
+      <section class="cn-tarjeta" aria-labelledby="t-pago">
+        <h2 id="t-pago">Datos del pago simulado</h2>
+        <form [formGroup]="formulario" (ngSubmit)="pagar()" novalidate>
+          <fieldset class="metodos">
+            <legend>Método de pago</legend>
+            <mat-radio-group formControlName="metodo" aria-required="true">
+              @for (m of metodos; track m) { <mat-radio-button [value]="m">{{ etiquetas[m] }}</mat-radio-button> }
+            </mat-radio-group>
+            @if (formulario.controls.metodo.touched && formulario.controls.metodo.invalid) {
+              <p class="cn-texto-error" role="alert">Seleccione el método de pago.</p>
+            }
+          </fieldset>
+          <mat-form-field class="referencia">
+            <mat-label>Referencia (opcional)</mat-label>
+            <input matInput formControlName="referencia" maxlength="120" autocomplete="off">
+            <mat-hint>Por ejemplo, número de comprobante de caja. No ingrese datos de tarjetas.</mat-hint>
+            @if (formulario.controls.referencia.hasError('maxlength')) { <mat-error>Máximo 120 caracteres.</mat-error> }
+          </mat-form-field>
+
+          @if (errorPago(); as e) {
+            <cn-panel-error [error]="e" [reintentable]="false"
+              [titulo]="e.codigo === 'RESERVA_NO_VIGENTE' ? 'Pago rechazado: la reserva ya no está vigente' : (e.status === 403 ? 'Su rol no permite registrar pagos' : 'El pago no se registró')" />
+          }
+
+          <div class="cn-fila">
+            <span class="cn-espaciador"></span>
+            <button mat-flat-button class="cn-boton-exito" type="submit" [disabled]="!puedePagar() || procesando()" [cnOcupado]="procesando()">
+              @if (procesando()) { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>payments</mat-icon> }
+              {{ procesando() ? 'Registrando pago…' : 'Confirmar pago de ' + (p.total | dinero) }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,101 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina titulo="Pedidos" subtitulo="Estados de los pedidos.">
+    <a mat-flat-button routerLink="nuevo"><mat-icon>add</mat-icon> Registrar pedido</a>
+  </cn-encabezado-pagina>
+
+  <section class="cn-tarjeta" aria-label="Filtros de pedidos">
+    <form [formGroup]="filtros" class="cn-filtros">
+      <mat-form-field>
+        <mat-label>Estado</mat-label>
+        <mat-select formControlName="estado">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (e of estados; track e) { <mat-option [value]="e">{{ presentacion[e].etiqueta }} ({{ e }})</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Bodega</mat-label>
+        <mat-select formControlName="bodegaId">
+          <mat-option [value]="null">Todas</mat-option>
+          @for (b of bodegas(); track b.bodegaId) { <mat-option [value]="b.bodegaId">{{ b.nombre }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Desde</mat-label>
+        <input matInput type="date" formControlName="desde">
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Hasta (inclusive)</mat-label>
+        <input matInput type="date" formControlName="hasta">
+        @if (filtros.hasError('rangoFechas')) { <mat-hint class="cn-texto-error">La fecha inicial es posterior a la final.</mat-hint> }
+      </mat-form-field>
+    </form>
+  </section>
+
+  @if (error(); as e) {
+    <cn-panel-error [error]="e" (reintentar)="cargar()" />
+  } @else {
+    <div class="cn-tabla-contenedor" [attr.aria-busy]="cargando()">
+      <table mat-table [dataSource]="datos" matSort aria-label="Listado de pedidos">
+        <ng-container matColumnDef="pedidoId">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Pedido</th>
+          <td mat-cell *matCellDef="let p"><a [routerLink]="[p.pedidoId]">#{{ p.pedidoId }}</a></td>
+        </ng-container>
+        <ng-container matColumnDef="cliente">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Cliente</th>
+          <td mat-cell *matCellDef="let p">{{ p.cliente }}</td>
+        </ng-container>
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Fecha</th>
+          <td mat-cell *matCellDef="let p">{{ p.fecha | fecha }}</td>
+        </ng-container>
+        <ng-container matColumnDef="usuario">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Vendedor</th>
+          <td mat-cell *matCellDef="let p">{{ p.usuario }}</td>
+        </ng-container>
+        <ng-container matColumnDef="bodega">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Bodega</th>
+          <td mat-cell *matCellDef="let p">{{ p.bodega }}</td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="cn-numero">Total</th>
+          <td mat-cell *matCellDef="let p" class="cn-numero">{{ p.total | dinero }}</td>
+        </ng-container>
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Estado</th>
+          <td mat-cell *matCellDef="let p"><cn-estado-chip [estado]="p.estado" /></td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef><span class="sr-only">Acciones</span></th>
+          <td mat-cell *matCellDef="let p">
+            <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Acciones del pedido ' + p.pedidoId">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <a mat-menu-item [routerLink]="[p.pedidoId]"><mat-icon>visibility</mat-icon><span>Ver detalle</span></a>
+              @if (p.estado === 'BORRADOR') {
+                <a mat-menu-item [routerLink]="[p.pedidoId]"><mat-icon>lock_clock</mat-icon><span>Confirmar reserva</span></a>
+              }
+              @if (p.estado === 'RESERVADO') {
+                <a mat-menu-item [routerLink]="['/pagos', p.pedidoId]"><mat-icon>payments</mat-icon><span>Confirmar pago</span></a>
+              }
+              @if (p.estado === 'FACTURADO' || p.estado === 'ENTREGADO') {
+                <a mat-menu-item [routerLink]="['/facturas/pedido', p.pedidoId]"><mat-icon>request_quote</mat-icon><span>Ver factura</span></a>
+              }
+              @if (p.estado === 'FACTURADO') {
+                <a mat-menu-item routerLink="/entregas"><mat-icon>local_shipping</mat-icon><span>Ir a entregas</span></a>
+              }
+            </mat-menu>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
+      </table>
+      @if (!cargando() && datos.data.length === 0) {
+        <cn-estado-vacio mensaje="No hay pedidos con los filtros seleccionados." icono="receipt_long" />
+      }
+      <mat-paginator [length]="total()" [pageIndex]="pagina" [pageSize]="tamano" [pageSizeOptions]="[10, 20, 50, 100]"
+                     (page)="cambiarPagina($event)" aria-label="Paginación de pedidos" />
+    </div>
+    <p class="cn-nota">El servidor ordena del más reciente al más antiguo; el ordenamiento por columna se aplica a la página visible.</p>
+  }
+</div>

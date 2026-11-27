@@ -1,0 +1,38 @@
+<main class="pantalla">
+  <section class="panel" aria-labelledby="titulo-login">
+    <div class="marca">
+      <mat-icon aria-hidden="true">hub</mat-icon>
+      <div>
+        <h1 id="titulo-login">Comercial Nova</h1>
+        <p>Sistema de gestión comercial</p>
+      </div>
+    </div>
+
+    <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()" novalidate>
+      <h2>Iniciar sesión</h2>
+      <mat-form-field>
+        <mat-label>Usuario o correo electrónico</mat-label>
+        <input matInput formControlName="usuario" type="text" autocomplete="username" required>
+        @if (formulario.controls.usuario.hasError('required')) { <mat-error>Ingrese su usuario o correo.</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Contraseña</mat-label>
+        <input matInput formControlName="clave" [type]="verClave() ? 'text' : 'password'" autocomplete="current-password" required>
+        <button mat-icon-button matSuffix type="button" (click)="verClave.set(!verClave())"
+                [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'" [attr.aria-pressed]="verClave()">
+          <mat-icon>{{ verClave() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        @if (formulario.controls.clave.hasError('required')) { <mat-error>Ingrese su contraseña.</mat-error> }
+      </mat-form-field>
+
+      @if (mensajeLogin(); as mensaje) {
+        <div class="cn-aviso cn-aviso--advertencia" role="alert">
+          <mat-icon aria-hidden="true">info</mat-icon><p>{{ mensaje }}</p>
+        </div>
+      }
+
+      <button mat-flat-button type="submit" class="entrar" [disabled]="verificando()">Ingresar</button>
+    </form>
+
+  </section>
+</main>

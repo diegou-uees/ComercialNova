@@ -1,0 +1,56 @@
+<div class="cn-pagina">
+  @if (error(); as e) {
+    <cn-encabezado-pagina titulo="Factura" />
+    <cn-panel-error [error]="e" (reintentar)="cargar()"
+      [titulo]="e.status === 404 ? (pedidoId() ? 'El pedido no tiene factura (aún no se ha pagado)' : 'Factura no encontrada') : 'No se pudo cargar la factura'" />
+  } @else if (factura(); as f) {
+    <cn-encabezado-pagina [titulo]="'Factura ' + f.numero">
+      <a mat-stroked-button [routerLink]="['/pedidos', f.pedidoId]"><mat-icon>receipt_long</mat-icon> Pedido de origen</a>
+      <button mat-flat-button type="button" (click)="imprimir()"><mat-icon>print</mat-icon> Imprimir</button>
+    </cn-encabezado-pagina>
+
+    <article class="cn-tarjeta documento" aria-label="Factura interna">
+      <header class="cabecera">
+        <div>
+          <div class="emisor">Comercial Nova</div>
+          <div class="cn-texto-secundario">Comercialización de equipos tecnológicos</div>
+        </div>
+        <div class="numero">
+          <div class="tipo">FACTURA INTERNA</div>
+          <div><strong>{{ f.numero }}</strong></div>
+          <div>{{ f.fecha | fecha }}</div>
+          <div>Estado: {{ f.estado }}</div>
+        </div>
+      </header>
+
+      <p class="aviso" role="note">{{ f.aviso }}</p>
+
+      <dl class="cn-datos receptor">
+        <dt>Cliente</dt><dd>{{ f.cliente }}</dd>
+        <dt>Identificación</dt><dd>{{ f.identificacion }}</dd>
+        <dt>Pedido de origen</dt><dd>#{{ f.pedidoId }}</dd>
+      </dl>
+
+      <table class="lineas">
+        <caption class="sr-only">Productos facturados</caption>
+        <thead>
+          <tr><th scope="col">SKU</th><th scope="col">Descripción</th><th scope="col" class="cn-numero">Cantidad</th>
+            <th scope="col" class="cn-numero">Precio unitario</th><th scope="col" class="cn-numero">Subtotal</th></tr>
+        </thead>
+        <tbody>
+          @for (d of f.detalles; track d.detalleFacturaId) {
+            <tr><td>{{ d.sku }}</td><td>{{ d.descripcionSnapshot }}</td><td class="cn-numero">{{ d.cantidad }}</td>
+              <td class="cn-numero">{{ d.precioUnitario | dinero }}</td><td class="cn-numero">{{ d.subtotal | dinero }}</td></tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="4" class="cn-numero">Subtotal</th><td class="cn-numero">{{ f.subtotal | dinero }}</td></tr>
+          <tr><th scope="row" colspan="4" class="cn-numero">Impuestos</th><td class="cn-numero">{{ f.impuesto | dinero }}</td></tr>
+          <tr class="total"><th scope="row" colspan="4" class="cn-numero">Total</th><td class="cn-numero">{{ f.total | dinero }}</td></tr>
+        </tfoot>
+      </table>
+
+      <footer class="pie">Pago simulado. Documento generado sin validez tributaria.</footer>
+    </article>
+  }
+</div>

@@ -37,6 +37,16 @@ public static class DependencyInjection
 
             var builder = new NpgsqlDataSourceBuilder(cadena);
 
+var cs = new NpgsqlConnectionStringBuilder(cadena);
+
+Console.WriteLine("===== DIAGNOSTICO POSTGRESQL =====");
+Console.WriteLine($"Servidor: {cs.Host}");
+Console.WriteLine($"Puerto: {cs.Port}");
+Console.WriteLine($"Base de datos: {cs.Database}");
+Console.WriteLine($"Usuario: {cs.Username}");
+Console.WriteLine($"Password configurado: {!string.IsNullOrWhiteSpace(cs.Password)}");
+Console.WriteLine("==================================");
+
             builder.UseLoggerFactory(sp.GetRequiredService<ILoggerFactory>());
             return builder.Build();
         });
@@ -52,6 +62,9 @@ public static class DependencyInjection
         services.AddScoped<IOperacionesPedidoRepository, OperacionesPedidoRepository>();
         services.AddScoped<IFacturaRepository, FacturaRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<ICredencialesRepository, CredencialesRepository>();
+        services.AddScoped<IAdministracionRepository, AdministracionRepository>();
+        services.AddScoped<IMovimientoManualRepository, MovimientoManualRepository>();
         return services;
     }
 }
