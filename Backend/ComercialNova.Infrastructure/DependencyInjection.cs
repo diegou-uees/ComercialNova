@@ -64,6 +64,7 @@ Console.WriteLine("==================================");
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
         services.AddScoped<ICredencialesRepository, CredencialesRepository>();
         services.AddScoped<IAdministracionRepository, AdministracionRepository>();
+        services.AddScoped<IMovimientoManualRepository, MovimientoManualRepository>();
         return services;
     }
 }
