@@ -20,6 +20,8 @@ export const MENU_PRINCIPAL: ElementoMenu[] = [
     hijos: [
       { etiqueta: 'Existencias', icono: 'warehouse', ruta: '/inventario/existencias' },
       { etiqueta: 'Reservas', icono: 'lock_clock', ruta: '/inventario/reservas' },
+      { etiqueta: 'Movimientos', icono: 'add_box', ruta: '/inventario/movimientos' },
+      { etiqueta: 'Kardex', icono: 'swap_vert', ruta: '/inventario/kardex' },
     ],
   },
   {
