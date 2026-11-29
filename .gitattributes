@@ -1,0 +1,8 @@
+# Los scripts que se ejecutan dentro de contenedores Linux deben conservar LF,
+# aunque el repositorio se clone en Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+nginx.conf text eol=lf
+
+# Respaldo binario de PostgreSQL
+Database/dump-postgres-* binary

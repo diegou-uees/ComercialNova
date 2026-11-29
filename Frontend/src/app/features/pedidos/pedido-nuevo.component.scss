@@ -1,0 +1,15 @@
+.formulario { display: flex; flex-direction: column; gap: 16px; }
+.campo-cliente { flex: 2 1 320px; }
+.campo-producto { width: 100%; }
+.campo-obs { width: 100%; }
+.tabla-lineas { width: 100%; border-collapse: collapse; }
+.tabla-lineas th, .tabla-lineas td { padding: 6px 10px; border-bottom: 1px solid var(--cn-gris-borde); text-align: left; vertical-align: middle; }
+.tabla-lineas th { font-weight: 500; color: var(--cn-gris-texto); font-size: 13px; }
+.col-cantidad { width: 150px; }
+.campo-cantidad { width: 130px; }
+.disp { font-size: 12px; color: var(--cn-exito); margin-top: 2px; }
+.disp.insuficiente { color: var(--cn-advertencia); }
+.sin-lineas { color: var(--cn-gris-texto); margin: 8px 0; }
+.totales { max-width: 420px; margin-left: auto; font-size: 15px; }
+.acciones { margin-top: 8px; }
+ul { margin: 4px 0 0; padding-left: 18px; }

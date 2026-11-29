@@ -1,0 +1,62 @@
+<div class="cn-pagina">
+  @if (error(); as e) {
+    <cn-encabezado-pagina titulo="Producto" />
+    <cn-panel-error [error]="e" (reintentar)="cargar()" [titulo]="e.status === 404 ? 'Producto no encontrado' : 'No se pudo cargar el producto'" />
+  } @else if (producto(); as p) {
+    <cn-encabezado-pagina [titulo]="p.nombre" [subtitulo]="'SKU ' + p.sku">
+      <a mat-stroked-button routerLink="/inventario/kardex" [queryParams]="{ productoId: p.productoId }"><mat-icon>swap_vert</mat-icon> Ver Kardex completo</a>
+    </cn-encabezado-pagina>
+
+    <div class="cn-rejilla">
+      <section class="cn-tarjeta" aria-labelledby="t-comercial">
+        <h2 id="t-comercial">Información comercial</h2>
+        <dl class="cn-datos">
+          <dt>Precio vigente</dt><dd>{{ p.precio | dinero }}</dd>
+          <dt>Categoría</dt><dd>{{ p.categoria ?? '—' }}</dd>
+          <dt>Proveedor</dt><dd>{{ p.proveedor ?? '—' }}</dd>
+          <dt>Estado</dt><dd><span [class]="p.activo ? 'cn-texto-exito' : 'cn-texto-error'">{{ p.activo ? 'Activo' : 'Inactivo' }}</span></dd>
+          <dt>Descripción</dt><dd>{{ p.descripcion ?? '—' }}</dd>
+          <dt>Versión</dt><dd>{{ p.version }}</dd>
+          <dt>Registrado</dt><dd>{{ p.creadoEn | fecha }}</dd>
+        </dl>
+      </section>
+      <section class="cn-tarjeta" aria-labelledby="t-existencias">
+        <h2 id="t-existencias">Existencias por bodega</h2>
+        @if (stock().length === 0) {
+          <cn-estado-vacio mensaje="Sin existencias registradas." icono="warehouse" />
+        } @else {
+          <ul class="lista-bodegas">
+            @for (s of stock(); track s.bodegaId) {
+              <li>
+                <span class="nombre">{{ s.bodega }}</span>
+                <cn-cantidades-stock [fisico]="s.cantidadFisica" [reservado]="s.cantidadReservada" [disponible]="s.cantidadDisponible" />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="cn-tarjeta" aria-labelledby="t-movimientos">
+      <h2 id="t-movimientos">Movimientos recientes</h2>
+      @if (movimientos().length === 0) {
+        <cn-estado-vacio mensaje="Sin movimientos registrados." icono="swap_vert" />
+      } @else {
+        <div class="cn-tabla-contenedor">
+          <table mat-table [dataSource]="movimientos()" aria-label="Últimos movimientos del producto">
+            <ng-container matColumnDef="fecha"><th mat-header-cell *matHeaderCellDef>Fecha</th><td mat-cell *matCellDef="let m">{{ m.fecha | fecha }}</td></ng-container>
+            <ng-container matColumnDef="tipo"><th mat-header-cell *matHeaderCellDef>Tipo</th><td mat-cell *matCellDef="let m"><cn-estado-chip [estado]="m.tipo" tipo="movimiento" /></td></ng-container>
+            <ng-container matColumnDef="cantidad"><th mat-header-cell *matHeaderCellDef class="cn-numero">Cantidad</th><td mat-cell *matCellDef="let m" class="cn-numero">{{ m.cantidad }}</td></ng-container>
+            <ng-container matColumnDef="bodega"><th mat-header-cell *matHeaderCellDef>Bodega</th><td mat-cell *matCellDef="let m">{{ m.bodega }}</td></ng-container>
+            <ng-container matColumnDef="pedido"><th mat-header-cell *matHeaderCellDef>Pedido</th>
+              <td mat-cell *matCellDef="let m">@if (m.pedidoId) { <a [routerLink]="['/pedidos', m.pedidoId]">#{{ m.pedidoId }}</a> } @else { — }</td></ng-container>
+            <ng-container matColumnDef="usuario"><th mat-header-cell *matHeaderCellDef>Usuario</th><td mat-cell *matCellDef="let m">{{ m.usuario ?? '—' }}</td></ng-container>
+            <ng-container matColumnDef="referencia"><th mat-header-cell *matHeaderCellDef>Referencia</th><td mat-cell *matCellDef="let m">{{ m.referencia ?? '—' }}</td></ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnasMov"></tr>
+            <tr mat-row *matRowDef="let fila; columns: columnasMov"></tr>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

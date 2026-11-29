@@ -1,0 +1,48 @@
+# Generar tokens: dotnet user-jwts create --name 2   (vendedor)  /  --name 4 (bodeguero)
+@base = http://localhost:5080
+@tokenVendedor = PEGAR_TOKEN_VENDEDOR
+@tokenBodeguero = PEGAR_TOKEN_BODEGUERO
+
+GET {{base}}/health
+
+###
+GET {{base}}/api/productos?texto=laptop&pagina=1&tamanoPagina=10
+Authorization: Bearer {{tokenVendedor}}
+
+###
+GET {{base}}/api/inventario?sku=NOVA-LAP-001
+Authorization: Bearer {{tokenVendedor}}
+
+###
+POST {{base}}/api/pedidos
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{
+  "clienteId": 1,
+  "bodegaId": 1,
+  "lineas": [ { "productoId": 4, "cantidad": 2 }, { "productoId": 8, "cantidad": 1 } ]
+}
+
+###
+POST {{base}}/api/pedidos/3/reservar
+Authorization: Bearer {{tokenVendedor}}
+
+###
+POST {{base}}/api/pedidos/3/pagar
+Authorization: Bearer {{tokenVendedor}}
+Content-Type: application/json
+
+{ "metodo": "EFECTIVO", "referencia": "CAJA-01" }
+
+###
+POST {{base}}/api/pedidos/3/entregar
+Authorization: Bearer {{tokenBodeguero}}
+
+###
+GET {{base}}/api/inventario/movimientos?pedidoId=3
+Authorization: Bearer {{tokenVendedor}}
+
+###
+GET {{base}}/api/facturas/pedido/3
+Authorization: Bearer {{tokenVendedor}}

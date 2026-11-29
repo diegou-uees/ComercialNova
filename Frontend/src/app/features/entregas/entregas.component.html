@@ -1,0 +1,76 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina titulo="Entregas" subtitulo="Pedidos pagados y facturados pendientes de entrega.">
+    <button mat-stroked-button type="button" (click)="cargar()" [disabled]="cargando()"><mat-icon>refresh</mat-icon> Actualizar</button>
+  </cn-encabezado-pagina>
+
+  <div aria-live="polite">
+    @if (resultado(); as r) {
+      <section class="cn-aviso cn-aviso--exito resultado">
+        <mat-icon aria-hidden="true">task_alt</mat-icon>
+        <div class="cuerpo">
+          <p><strong>Pedido #{{ r.pedido.pedidoId }} entregado ({{ r.pedido.estado }}).</strong> Existencias actuales en {{ r.pedido.bodega }}:</p>
+          <ul class="lista-bodegas">
+            @for (s of r.stock; track s.productoId) {
+              <li><span class="nombre"><code>{{ s.sku }}</code> {{ s.nombre }}</span>
+                <cn-cantidades-stock [fisico]="s.cantidadFisica" [reservado]="s.cantidadReservada" [disponible]="s.cantidadDisponible" /></li>
+            }
+          </ul>
+          <div class="cn-fila">
+            <a mat-stroked-button routerLink="/inventario/kardex" [queryParams]="{ pedidoId: r.pedido.pedidoId }"><mat-icon>swap_vert</mat-icon> Revisar Kardex</a>
+            <a mat-button [routerLink]="['/pedidos', r.pedido.pedidoId]">Ver pedido</a>
+          </div>
+        </div>
+      </section>
+    }
+    @if (errorEntrega(); as fallo) {
+      <cn-panel-error [error]="fallo.error" [reintentable]="false"
+        [titulo]="fallo.error.status === 403 ? 'Su rol no permite registrar entregas' : 'No se registró la entrega del pedido #' + fallo.pedidoId" />
+    }
+  </div>
+
+  @if (error(); as e) {
+    <cn-panel-error [error]="e" (reintentar)="cargar()" />
+  } @else if (!cargando() && pendientes().length === 0) {
+    <cn-estado-vacio mensaje="No hay pedidos pendientes de entrega." icono="local_shipping" />
+  } @else {
+    <mat-accordion multi>
+      @for (p of pendientes(); track p.pedidoId) {
+        <mat-expansion-panel (opened)="verDetalle(p.pedidoId)">
+          <mat-expansion-panel-header>
+            <mat-panel-title>Pedido #{{ p.pedidoId }} · {{ p.cliente }}</mat-panel-title>
+            <mat-panel-description>{{ p.bodega }} · {{ p.total | dinero }} · <cn-estado-chip [estado]="p.estado" /></mat-panel-description>
+          </mat-expansion-panel-header>
+          @if (detalles()[p.pedidoId]; as d) {
+            <dl class="cn-datos">
+              <dt>Cliente</dt><dd>{{ d.cliente }}</dd>
+              <dt>Bodega</dt><dd>{{ d.bodega }}</dd>
+              <dt>Factura</dt><dd>@if (d.facturaId) { <a [routerLink]="['/facturas', d.facturaId]">Ver factura</a> } @else { — }</dd>
+              <dt>Pago</dt><dd>{{ d.pago?.fecha | fecha }}</dd>
+            </dl>
+            <table class="tabla-entrega">
+              <caption class="sr-only">Productos a entregar</caption>
+              <thead><tr><th scope="col">Producto</th><th scope="col" class="cn-numero">Cantidad</th><th scope="col">Reserva</th></tr></thead>
+              <tbody>
+                @for (l of d.detalles; track l.detalleId) {
+                  <tr><td><code>{{ l.sku }}</code> {{ l.descripcionSnapshot }}</td><td class="cn-numero">{{ l.cantidad }}</td>
+                    <td>@for (r of d.reservas; track r.reservaId) { @if (r.detalleId === l.detalleId) { <cn-estado-chip [estado]="r.estado" tipo="reserva" /> } }</td></tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="cn-texto-secundario">Cargando productos…</p>
+          }
+          <mat-action-row>
+            <a mat-button [routerLink]="['/pedidos', p.pedidoId]">Ver pedido</a>
+            <button mat-flat-button class="cn-boton-exito" type="button" (click)="confirmarEntrega(p)"
+                    [disabled]="procesando() !== null" [cnOcupado]="procesando() === p.pedidoId">
+              @if (procesando() === p.pedidoId) { <mat-spinner diameter="18" aria-hidden="true" /> } @else { <mat-icon>local_shipping</mat-icon> }
+              {{ procesando() === p.pedidoId ? 'Registrando…' : 'Confirmar entrega' }}
+            </button>
+          </mat-action-row>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+    <mat-paginator [length]="total()" [pageIndex]="pagina" [pageSize]="20" [hidePageSize]="true" (page)="cambiarPagina($event)" aria-label="Paginación de entregas" />
+  }
+</div>

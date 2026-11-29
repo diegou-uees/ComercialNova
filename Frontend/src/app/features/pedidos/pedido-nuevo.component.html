@@ -1,0 +1,145 @@
+<div class="cn-pagina">
+  <cn-encabezado-pagina titulo="Registrar pedido"
+    subtitulo="El pedido se guarda en BORRADOR. Registrar no reserva ni descuenta inventario." />
+
+  @if (origenCopia(); as origen) {
+    <div class="cn-aviso cn-aviso--info" role="status">
+      <mat-icon aria-hidden="true">content_copy</mat-icon>
+      <p>Líneas copiadas del pedido #{{ origen }} con precios vigentes. Ajuste las cantidades antes de guardar. El pedido original no se modifica.</p>
+    </div>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate class="formulario">
+    <section class="cn-tarjeta" aria-labelledby="t-cabecera">
+      <h2 id="t-cabecera">1. Cliente y bodega</h2>
+      <div class="cn-filtros">
+        <mat-form-field class="campo-cliente">
+          <mat-label>Cliente (identificación, nombre o razón social)</mat-label>
+          <mat-icon matPrefix aria-hidden="true">person_search</mat-icon>
+          <input matInput [formControl]="busquedaCliente" [matAutocomplete]="autoCliente" autocomplete="off" required
+                 aria-describedby="ayuda-cliente">
+          @if (clienteSeleccionado()) {
+            <button mat-icon-button matSuffix type="button" (click)="quitarCliente()" aria-label="Quitar cliente"><mat-icon>close</mat-icon></button>
+          }
+          <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="mostrarCliente" (optionSelected)="alSeleccionarCliente($event)">
+            @for (c of sugerenciasClientes(); track c.clienteId) {
+              <mat-option [value]="c">{{ c.nombreRazonSocial }} <small>· {{ c.tipoIdentificacion }} {{ c.identificacion }}</small></mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint id="ayuda-cliente">Escriba al menos 2 caracteres. Solo clientes activos.</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Bodega</mat-label>
+          <mat-select formControlName="bodegaId" required>
+            @for (b of bodegas(); track b.bodegaId) { <mat-option [value]="b.bodegaId">{{ b.nombre }}</mat-option> }
+          </mat-select>
+          @if (formulario.controls.bodegaId.hasError('required')) { <mat-error>Seleccione la bodega.</mat-error> }
+        </mat-form-field>
+      </div>
+      @if (intentoGuardar() && !clienteSeleccionado()) {
+        <p class="cn-texto-error" role="alert">Seleccione un cliente de la lista.</p>
+      }
+    </section>
+
+    <section class="cn-tarjeta" aria-labelledby="t-productos">
+      <h2 id="t-productos">2. Productos</h2>
+      <mat-form-field class="campo-producto">
+        <mat-label>Buscar producto por SKU o nombre</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input matInput [formControl]="busquedaProducto" [matAutocomplete]="autoProducto" autocomplete="off">
+        <mat-autocomplete #autoProducto="matAutocomplete" [displayWith]="mostrarProducto" (optionSelected)="alSeleccionarProducto($event)">
+          @for (p of sugerenciasProductos(); track p.productoId) {
+            <mat-option [value]="p"><code>{{ p.sku }}</code> {{ p.nombre }} · {{ p.precio | dinero }}</mat-option>
+          }
+        </mat-autocomplete>
+        <mat-hint>Solo productos activos. Seleccionar agrega una línea.</mat-hint>
+      </mat-form-field>
+
+      @if (lineas.length === 0) {
+        <p class="sin-lineas" [class.cn-texto-error]="intentoGuardar()" [attr.role]="intentoGuardar() ? 'alert' : null">
+          El pedido debe tener al menos un producto.
+        </p>
+      } @else {
+        <div class="cn-tabla-contenedor">
+          <table class="tabla-lineas" formArrayName="lineas" aria-label="Detalle del pedido">
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="cn-numero">Precio unitario</th>
+                <th scope="col" class="col-cantidad">Cantidad</th>
+                <th scope="col" class="cn-numero">Subtotal</th>
+                <th scope="col"><span class="sr-only">Eliminar</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linea of lineas.controls; track linea.controls.productoId.value; let i = $index) {
+                <tr [formGroupName]="i">
+                  <td>
+                    <code>{{ linea.controls.sku.value }}</code> {{ linea.controls.nombre.value }}
+                    @if (disponibleDe(linea.controls.productoId.value); as disp) {
+                      <div class="disp" [class.insuficiente]="(linea.controls.cantidad.value ?? 0) > disp">
+                        Disponible ahora en bodega: {{ disp }}
+                        @if ((linea.controls.cantidad.value ?? 0) > disp) { — podría no alcanzar al reservar }
+                      </div>
+                    } @else if (disponibleDe(linea.controls.productoId.value) === 0) {
+                      <div class="disp insuficiente">Sin disponible ahora en esta bodega</div>
+                    }
+                  </td>
+                  <td class="cn-numero">{{ linea.controls.precio.value | dinero }}</td>
+                  <td class="col-cantidad">
+                    <mat-form-field class="campo-cantidad">
+                      <mat-label>Cantidad</mat-label>
+                      <input #campoCantidad matInput type="number" inputmode="numeric" min="1" max="10000" step="1"
+                             formControlName="cantidad" cnSoloEnteros [attr.aria-label]="'Cantidad de ' + linea.controls.sku.value">
+                      @if (linea.controls.cantidad.invalid) { <mat-error>{{ mensajeValidacion(linea.controls.cantidad.errors) }}</mat-error> }
+                    </mat-form-field>
+                  </td>
+                  <td class="cn-numero">{{ linea.controls.precio.value * (linea.controls.cantidad.valid ? (linea.controls.cantidad.value ?? 0) : 0) | dinero }}</td>
+                  <td>
+                    <button mat-icon-button type="button" (click)="eliminarLinea(i)" [attr.aria-label]="'Eliminar ' + linea.controls.sku.value">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (lineas.hasError('productoRepetido')) { <p class="cn-texto-error" role="alert">No se puede repetir un producto en el detalle.</p> }
+    </section>
+
+    <section class="cn-tarjeta resumen" aria-labelledby="t-resumen">
+      <h2 id="t-resumen">3. Resumen</h2>
+      <mat-form-field class="campo-obs">
+        <mat-label>Observaciones (opcional)</mat-label>
+        <textarea matInput formControlName="observaciones" rows="2" maxlength="1000"></textarea>
+        <mat-hint align="end">{{ formulario.controls.observaciones.value.length }}/1000</mat-hint>
+      </mat-form-field>
+      <dl class="cn-datos totales">
+        <dt>Subtotal estimado</dt><dd class="cn-numero">{{ subtotalEstimado() | dinero }}</dd>
+        <dt>Impuesto</dt><dd></dd>
+        <dt>Total estimado</dt><dd class="cn-numero"><strong>{{ subtotalEstimado() | dinero }}</strong></dd>
+      </dl>
+      <p class="cn-nota">Valores referenciales con precios del catálogo. El servidor confirma precios, impuesto y total al guardar.</p>
+
+      @if (erroresServidor().length) {
+        <div class="cn-aviso cn-aviso--error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <div>
+            <p><strong>El servidor rechazó el pedido. Sus datos se conservaron.</strong></p>
+            <ul>@for (m of erroresServidor(); track $index) { <li>{{ m }}</li> }</ul>
+          </div>
+        </div>
+      }
+
+      <div class="cn-fila acciones">
+        <a mat-button routerLink="/pedidos">Cancelar</a>
+        <span class="cn-espaciador"></span>
+        <button mat-flat-button type="submit" [disabled]="procesando()" [cnOcupado]="procesando()">
+          <mat-icon>save</mat-icon> {{ procesando() ? 'Registrando…' : 'Registrar pedido' }}
+        </button>
+      </div>
+    </section>
+  </form>
+</div>

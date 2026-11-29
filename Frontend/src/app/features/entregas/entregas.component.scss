@@ -1,0 +1,6 @@
+.resultado .cuerpo { flex: 1; display: flex; flex-direction: column; gap: 8px; color: var(--cn-texto); }
+.tabla-entrega { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.tabla-entrega th, .tabla-entrega td { padding: 6px 8px; border-bottom: 1px solid var(--cn-gris-borde); text-align: left; }
+mat-panel-description { gap: 6px; align-items: center; }
+mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
+p { margin: 0; }

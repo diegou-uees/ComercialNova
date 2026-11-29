@@ -1,0 +1,11 @@
+.leyenda { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; padding: 10px 16px; }
+.item { display: inline-flex; align-items: center; gap: 6px; }
+.item mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.fisico, .col-fisico { color: var(--cn-stock-fisico); }
+.reservado, .col-reservado { color: var(--cn-stock-reservado); }
+.disponible, .col-disponible { color: var(--cn-stock-disponible); }
+th.col-reservado, td.col-reservado { background: #fffaf0; }
+th.col-disponible, td.col-disponible { background: #f4fbf6; }
+td.bajo { color: var(--cn-error); background: var(--cn-error-fondo); }
+.marca-bajo { margin-left: 6px; font-size: 11px; font-weight: 500; text-transform: uppercase; }
+.toggle { align-self: center; }
