@@ -119,6 +119,11 @@ docker compose down -v             # eliminar contenedores Y datos: la próxima 
 | Cambié el respaldo y no se cargan los datos nuevos | El respaldo solo se restaura con el volumen vacío: `docker compose down -v` y vuelva a levantar. |
 | En Windows, `restaurar-respaldo.sh` falla con `\r` | El archivo se convirtió a CRLF. El repositorio lo fuerza a LF con `.gitattributes`; vuelva a clonar o ejecute `git checkout -- Database/restaurar-respaldo.sh`. |
 
+## Despliegue en producción
+
+Cada merge a la rama `prod` se despliega solo en el servidor con GitHub Actions
+([`.github/workflows/desplegar-produccion.yml`](.github/workflows/desplegar-produccion.yml)).
+
 ## Ejecutar sin Docker
 
 Requiere .NET 8 SDK, Node.js 20.19+ y PostgreSQL. Siga las secciones de instalación de

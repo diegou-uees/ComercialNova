@@ -1,2 +1,5 @@
 # Variables de entorno locales (contrasenas y claves de Docker)
 .env
+
+# Guía interna de despliegue (no se versiona)
+docs/despliegue.md

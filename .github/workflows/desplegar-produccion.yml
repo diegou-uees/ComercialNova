@@ -1,0 +1,60 @@
+# Despliega Comercial Nova en el servidor de producción cada vez que llega un cambio a la rama prod
+# (por ejemplo, al hacer merge de un pull request de qa a prod). Corre en el runner instalado en el
+# propio servidor, así que GitHub no necesita entrar por SSH.
+name: Desplegar en producción
+
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+# Un despliegue a la vez: si llegan dos merges seguidos, el segundo espera al primero.
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Claves y puertos del servidor. Vive fuera del repositorio y del directorio del runner.
+  ARCHIVO_ENV: /opt/comercialnova/.env
+
+jobs:
+  desplegar:
+    if: github.ref == 'refs/heads/prod'
+    runs-on: [self-hosted, linux, comercialnova-prod]
+    timeout-minutes: 30
+    steps:
+      - name: Obtener el código de prod
+        uses: actions/checkout@v5
+
+      - name: Comprobar la configuración del servidor
+        run: |
+          if [ ! -f "$ARCHIVO_ENV" ]; then
+            echo "::error::Falta $ARCHIVO_ENV en el servidor."
+            exit 1
+          fi
+
+      - name: Construir y levantar los contenedores
+        run: docker compose --env-file "$ARCHIVO_ENV" up -d --build --remove-orphans
+
+      - name: Esperar a que la aplicación responda
+        run: |
+          puerto=$(grep -E '^WEB_PUERTO=' "$ARCHIVO_ENV" | cut -d= -f2)
+          url="http://127.0.0.1:${puerto:-8088}/health"
+          for intento in $(seq 1 36); do
+            if curl -fsS "$url" > /dev/null; then
+              echo "La aplicación responde en $url"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::La aplicación no respondió en $url después de 3 minutos."
+          docker compose --env-file "$ARCHIVO_ENV" ps
+          docker compose --env-file "$ARCHIVO_ENV" logs --tail 100 api web
+          exit 1
+
+      - name: Borrar imágenes que ya no se usan
+        if: always()
+        run: docker image prune -f
