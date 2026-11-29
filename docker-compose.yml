@@ -1,0 +1,48 @@
+name: comercial-nova
+
+services:
+  db:
+    image: postgres:18.6-trixie
+    environment:
+      POSTGRES_DB: comercial_nova
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en el archivo .env}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-postgres:/var/lib/postgresql
+      # Respaldo + script de restauracion (se ejecuta solo con el volumen vacio).
+      - ./Database:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${DB_PUERTO:-5433}:5432"
+    healthcheck:
+      # -h 127.0.0.1: durante la restauracion inicial el servidor temporal no escucha por TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d comercial_nova"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build: ./Backend
+    environment:
+      ConnectionStrings__ComercialNova: "Host=db;Port=5432;Database=comercial_nova;Username=postgres;Password=${POSTGRES_PASSWORD}"
+      JwtNova__Clave: ${JWT_CLAVE:?Defina JWT_CLAVE en el archivo .env (minimo 32 caracteres)}
+      Swagger__Habilitado: "true"
+      TZ: America/Guayaquil
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PUERTO:-5080}:5080"
+    restart: unless-stopped
+
+  web:
+    build: ./Frontend
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PUERTO:-8088}:80"
+    restart: unless-stopped
+
+volumes:
+  datos-postgres:
