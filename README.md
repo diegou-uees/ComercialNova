@@ -1,6 +1,6 @@
 # Comercial Nova
 
-Sistema de gestión comercial (pedidos, reservas de inventario, pagos, facturación y entregas) en tres niveles:
+Sistema de gestión comercial (pedidos, reservas de inventario, pagos, facturación y entregas) en tres capas:
 
 | Carpeta | Contenido | Tecnología |
 |---|---|---|
