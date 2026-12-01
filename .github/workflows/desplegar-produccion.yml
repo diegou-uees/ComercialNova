@@ -41,7 +41,9 @@ jobs:
 
       - name: Esperar a que la aplicación responda
         run: |
+          # WEB_PUERTO puede ser "8088" o "127.0.0.1:8088" (detrás del nginx del servidor): se toma el puerto.
           puerto=$(grep -E '^WEB_PUERTO=' "$ARCHIVO_ENV" | cut -d= -f2)
+          puerto=${puerto##*:}
           url="http://127.0.0.1:${puerto:-8088}/health"
           for intento in $(seq 1 36); do
             if curl -fsS "$url" > /dev/null; then
