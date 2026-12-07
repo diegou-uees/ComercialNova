@@ -1,0 +1,8 @@
+# Imagen para ejecutar las pruebas (unitarias e integracion) sin instalar .NET.
+# Se usa desde docker-compose.pruebas.yml, que levanta un PostgreSQL desechable.
+FROM mcr.microsoft.com/dotnet/sdk:8.0
+WORKDIR /src
+COPY . .
+RUN dotnet build ComercialNova.sln -c Release
+ENTRYPOINT ["dotnet", "test", "ComercialNova.sln", "-c", "Release", "--no-build"]
+CMD ["--logger", "console;verbosity=normal"]

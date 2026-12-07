@@ -163,6 +163,7 @@ Swagger: `http://localhost:5080/swagger`. El archivo `ComercialNova.Api/Comercia
 |---|---|---|---|
 | GET | `/api/productos` | Listar productos. Filtros: `texto`, `categoriaId`, `activo`, `pagina`, `tamanoPagina` | 200, 400 |
 | GET | `/api/productos/{id}` | Consultar producto | 200, 404 |
+| PUT | `/api/productos/{id}` | Editar nombre, descripción, precio y estado. El cuerpo lleva la `version` leída (control optimista). Rol ADMINISTRADOR o BODEGUERO | 200, 400, 403, 404, 409 `VERSION_DESACTUALIZADA` |
 | GET | `/api/clientes` | Listar clientes. Filtros: `texto`, `activo`, paginación | 200, 400 |
 | GET | `/api/clientes/{id}` | Consultar cliente | 200, 404 |
 | GET | `/api/bodegas` | Listar bodegas. Filtro: `activa` | 200 |
@@ -213,7 +214,7 @@ Las funciones PostgreSQL lanzan todos sus errores con SQLSTATE `P0001`. `Traduct
 3. **Restricciones como última barrera.** `CHECK (cantidad_reservada <= cantidad_fisica)` y los `CHECK >= 0` impiden existencias negativas aunque fallara la lógica.
 4. **Esperas acotadas.** Cada transacción fija `lock_timeout` (5 s por defecto). Un bloqueo prolongado, un interbloqueo (40P01) o un fallo de serialización (40001) se devuelven como 409 `CONCURRENCIA`, que el cliente puede reintentar.
 5. **Vencimiento con varias instancias.** `vencer_reservas` selecciona pedidos con `FOR UPDATE SKIP LOCKED`. Si dos instancias de la API ejecutan el job a la vez, cada una toma pedidos distintos y ninguna espera ni duplica trabajo. Un pedido que se está pagando en ese momento está bloqueado y se omite hasta el siguiente ciclo.
-6. **Control optimista disponible.** `producto.version` permite actualizar productos con `WHERE version = @version`. La API actual no modifica productos, así que no se usa todavía.
+6. **Control optimista en la edición de productos.** `PUT /api/productos/{id}` recibe la `version` que el usuario leyó y ejecuta `UPDATE ... SET version = version + 1 WHERE producto_id = @id AND version = @version`. Si otro empleado guardó antes, el `UPDATE` no afecta filas y la API responde 409 `VERSION_DESACTUALIZADA` con la versión actual; nada se sobrescribe. Si los dos guardan en el mismo instante, el segundo espera el bloqueo de fila y, en `READ COMMITTED`, reevalúa la condición sobre la versión ya confirmada. El frontend muestra el aviso y ofrece cargar la versión actual.
 
 Verificado sobre PostgreSQL 16 con los datos de prueba (DEMO-04 y DEMO-05 contra la única `NOVA-LAP-001` de Bodega Principal): una sesión reserva, la otra espera y falla con `STOCK_INSUFICIENTE`; queda `cantidad_fisica = 1`, `cantidad_reservada = 1`, disponible 0.
 
@@ -223,7 +224,14 @@ Verificado sobre PostgreSQL 16 con los datos de prueba (DEMO-04 y DEMO-05 contra
 dotnet test                                    # unitarias; las de integración se omiten
 ```
 
-Para las de integración, defina una conexión a un servidor de pruebas con un usuario que tenga `CREATEDB`:
+Con Docker, sin instalar .NET ni PostgreSQL (desde la raíz del repositorio):
+
+```bash
+docker compose -f docker-compose.pruebas.yml run --rm --build pruebas
+docker compose -f docker-compose.pruebas.yml down -v
+```
+
+Para las de integración con un PostgreSQL propio, defina una conexión a un servidor de pruebas con un usuario que tenga `CREATEDB`:
 
 ```bash
 export COMERCIALNOVA_TEST_ADMIN_CONNECTION="Host=localhost;Port=5432;Username=cn_tester;Password=<clave>;Database=postgres"
@@ -251,8 +259,10 @@ Cómo se garantiza el aislamiento:
 | 10 | Cancelar y liberar reservas | `FlujoPedidoTests.Cancela_pedido_y_libera_reservas_sin_tocar_fisico` |
 | 11 | Vencer reserva pendiente | `FlujoPedidoTests.Vence_reserva_pendiente_de_pago_y_libera_stock`, `PedidoServiceTests.Vencimiento_procesa_lotes...` |
 | 12 | Última unidad desde dos conexiones | `ConcurrenciaReservaTests` (versión determinista con dos conexiones y versión simultánea por la capa de aplicación) |
+| 13 | Veinte vendedores piden la última unidad a la vez | `VeinteVendedoresTests`: una reserva, 19 `STOCK_INSUFICIENTE`, disponible 0 |
+| 14 | Dos empleados editan el mismo producto | `ConcurrenciaProductoTests`: en secuencia y en simultáneo, uno guarda y el otro recibe `VERSION_DESACTUALIZADA` |
 
-Otras: `TraductorErroresPostgresTests` (cada mensaje de las funciones), `FabricaProblemasTests` (códigos HTTP y ocultamiento de detalles internos), `DominioPedidoTests`, `ApiHttpTests` (401, 403 por rol, 404, flujo pago→entrega por HTTP).
+Otras: `TraductorErroresPostgresTests` (cada mensaje de las funciones), `FabricaProblemasTests` (códigos HTTP y ocultamiento de detalles internos), `DominioPedidoTests`, `ApiHttpTests` (401, 403 por rol, 404, flujo pago→entrega y edición de producto con 409 por HTTP), `EdicionProductoTests` (validación y 409 de versión).
 
 ### Estado de verificación de esta entrega
 
@@ -265,8 +275,7 @@ El entorno donde se generó la solución no tenía acceso a NuGet. Por eso:
 | Flujo crear → reserva fallida con rollback → pago → factura → entrega → Kardex, y carrera por la última unidad | Ejecutado en PostgreSQL; resultados coinciden con lo que afirman las pruebas |
 | Compilación de las 5 capas (nullable activo, advertencias como errores) | Correcta, **contra sustitutos de las firmas** de Dapper, Npgsql, Swashbuckle, JwtBearer y xUnit |
 | 49 casos unitarios (validadores, servicio, dominio, traductor de errores, ProblemDetails) | Ejecutados y aprobados con un ejecutor propio |
-| `dotnet restore` / `dotnet build` / `dotnet test` con los paquetes reales | **No ejecutado.** Debe hacerse en una máquina con acceso a NuGet |
-| Pruebas de integración y HTTP con xUnit (`WebApplicationFactory`) | **No ejecutadas** |
+| `dotnet build` / `dotnet test` con los paquetes reales, en Docker con PostgreSQL 18 (`docker-compose.pruebas.yml`) | 87 pruebas aprobadas, incluidas las de integración y HTTP (2026-12-07) |
 
 ## Limitaciones del prototipo
 
@@ -278,6 +287,6 @@ El entorno donde se generó la solución no tenía acceso a NuGet. Por eso:
 - **Ventana de vencimiento.** Una reserva expirada sigue contando como reservada hasta que corre el job (máximo `IntervaloSegundos`). El pago se rechaza correctamente durante esa ventana.
 - **Errores por texto.** Si alguien edita los mensajes `RAISE EXCEPTION`, la clasificación deja de funcionar y esos errores pasan a 500.
 - **Stock insuficiente informa un solo producto**, el primero en el que falla la función.
-- **La API no administra catálogo, clientes, proveedores, bodegas ni ajustes de inventario.** Solo los consulta.
+- **Del catálogo solo se editan productos** (nombre, descripción, precio y estado). No se crean productos ni se administran clientes, proveedores ni bodegas.
 - **Sin caché** de usuarios: cada solicitud autenticada consulta `nova.usuario`.
 - **Sin límites de tasa, CORS ni HTTPS obligatorio** configurados.

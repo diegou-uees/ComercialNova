@@ -16,6 +16,12 @@ public interface IProductoRepository
     Task<ResultadoPaginado<ProductoDto>> ListarAsync(ProductoFiltro filtro, CancellationToken ct);
     Task<ProductoDto?> ObtenerAsync(long productoId, CancellationToken ct);
     Task<IReadOnlyList<Producto>> ObtenerPorIdsAsync(IReadOnlyCollection<long> productoIds, CancellationToken ct);
+
+    /// <summary>
+    /// Actualiza el producto solo si su version sigue siendo <see cref="ActualizarProductoRequest.Version"/>
+    /// y la incrementa. Lanza <c>VersionDesactualizadaException</c> si otro la cambio antes.
+    /// </summary>
+    Task ActualizarAsync(long productoId, ActualizarProductoRequest datos, long usuarioId, CancellationToken ct);
 }
 
 public interface IClienteRepository

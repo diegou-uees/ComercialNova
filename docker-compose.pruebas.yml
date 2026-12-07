@@ -1,0 +1,27 @@
+# Ejecuta las pruebas del backend contra un PostgreSQL desechable. No toca la base de la aplicacion.
+#   Todas:          docker compose -f docker-compose.pruebas.yml run --rm --build pruebas
+#   Concurrencia:   docker compose -f docker-compose.pruebas.yml run --rm --build pruebas --filter "FullyQualifiedName~Concurrencia|FullyQualifiedName~VeinteVendedores" --logger "console;verbosity=detailed"
+#   Limpiar:        docker compose -f docker-compose.pruebas.yml down -v
+name: comercial-nova-pruebas
+
+services:
+  db-pruebas:
+    image: postgres:18.6-trixie
+    environment:
+      POSTGRES_PASSWORD: pruebas
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  pruebas:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile.pruebas
+    environment:
+      # Cada prueba crea y borra su propia base a partir de Backend/database/*.sql.
+      COMERCIALNOVA_TEST_ADMIN_CONNECTION: "Host=db-pruebas;Username=postgres;Password=pruebas;Database=postgres"
+    depends_on:
+      db-pruebas:
+        condition: service_healthy

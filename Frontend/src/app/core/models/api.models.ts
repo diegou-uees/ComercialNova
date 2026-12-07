@@ -54,6 +54,15 @@ export interface ProductoDto {
   creadoEn: string;
 }
 
+/** Cuerpo de PUT /api/productos/{id}. `version` es la que se leyo: si otro guardo antes, 409 VERSION_DESACTUALIZADA. */
+export interface ActualizarProductoRequest {
+  nombre: string;
+  descripcion: string | null;
+  precio: number;
+  activo: boolean;
+  version: number;
+}
+
 export interface ProductoFiltro extends PaginacionQuery {
   texto?: string | null;
   categoriaId?: number | null;
@@ -262,6 +271,9 @@ export interface ProblemaApi {
   errors?: Record<string, string[]>;
   /** Solo en 409 STOCK_INSUFICIENTE. */
   producto?: ProductoStockProblema;
+  /** Solo en 409 VERSION_DESACTUALIZADA (control optimista). */
+  versionEnviada?: number;
+  versionActual?: number;
 }
 
 /** Codigos de error estables documentados en el README del backend. */
