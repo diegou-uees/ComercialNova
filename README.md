@@ -131,10 +131,12 @@ Solo las de concurrencia, con el detalle de cada intento (veinte vendedores por 
 editando el mismo producto):
 
 ```bash
-docker compose -f docker-compose.pruebas.yml run --rm --build pruebas --filter "FullyQualifiedName~Concurrencia|FullyQualifiedName~VeinteVendedores" --logger "console;verbosity=detailed"
+./demo-concurrencia.sh
 ```
 
-Al terminar: `docker compose -f docker-compose.pruebas.yml down -v`.
+El script crea la base de prueba, corre las pruebas y la borra al terminar. Con `./demo-concurrencia.sh todas`
+corre las 87. Sin el script, después de los comandos de arriba se borra la base con
+`docker compose -f docker-compose.pruebas.yml down -v`.
 
 ## Despliegue en producción
 
