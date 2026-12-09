@@ -5,7 +5,6 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -19,11 +18,12 @@ namespace ComercialNova.Tests.Integration;
 [Collection(ColeccionBaseDatos.Nombre)]
 public sealed class ApiHttpTests : PruebaIntegracionBase
 {
-    private const string Emisor = "comercialnova-pruebas";
-    private const string Audiencia = "comercialnova-api-pruebas";
-
-    // Clave solo para pruebas, generada en cada ejecucion.
-    private static readonly SymmetricSecurityKey Clave = new(Encoding.UTF8.GetBytes(Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")));
+    // La API emite y valida sus propios tokens (JwtNova): las pruebas firman con el mismo emisor, audiencia
+    // y una clave solo para pruebas, generada en cada ejecucion.
+    private const string Emisor = ComercialNova.Api.Configuration.JwtNova.Emisor;
+    private const string Audiencia = ComercialNova.Api.Configuration.JwtNova.Audiencia;
+    private static readonly string Secreto = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
+    private static readonly SymmetricSecurityKey Clave = new(Encoding.UTF8.GetBytes(Secreto));
 
     private WebApplicationFactory<Program>? _fabrica;
 
@@ -42,16 +42,13 @@ public sealed class ApiHttpTests : PruebaIntegracionBase
         _fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            // Program.cs lee JwtNova:Clave antes de Build(): UseSetting la deja disponible desde el inicio.
+            builder.UseSetting("JwtNova:Clave", Secreto);
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:ComercialNova"] = Cadena,
-                ["VencimientoReservas:Habilitado"] = "false",
-                ["Authentication:Schemes:Bearer:ValidIssuer"] = Emisor,
-                ["Authentication:Schemes:Bearer:ValidAudiences:0"] = Audiencia
+                ["VencimientoReservas:Habilitado"] = "false"
             }));
-            builder.ConfigureServices(services =>
-                services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme,
-                    o => o.TokenValidationParameters.IssuerSigningKey = Clave));
         });
     }
 
@@ -176,6 +173,39 @@ public sealed class ApiHttpTests : PruebaIntegracionBase
         Assert.Equal(HttpStatusCode.OK, pago.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await bodeguero.PostAsync($"/api/pedidos/{pedidoId}/entregar", null)).StatusCode);
         Assert.Equal("ENTREGADO", await EstadoPedidoAsync(pedidoId));
+    }
+
+    [SkippableFact]
+    public async Task Editar_producto_exige_rol_y_rechaza_version_vieja_con_409()
+    {
+        RequiereBase();
+        var productoId = await ProductoIdAsync("NOVA-LAP-001");
+        var version = await ConsultarAsync<int>("SELECT version FROM nova.producto WHERE producto_id = @productoId", new { productoId });
+        var cuerpo = new { nombre = "Laptop editada por HTTP", descripcion = (string?)null, precio = 810.00m, activo = true, version };
+
+        // Un vendedor consulta productos pero no los edita.
+        var vendedor = await ClienteComoAsync(Vendedor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await vendedor.PutAsJsonAsync($"/api/productos/{productoId}", cuerpo)).StatusCode);
+
+        var bodeguero = await ClienteComoAsync(Bodeguero);
+        var primero = await bodeguero.PutAsJsonAsync($"/api/productos/{productoId}", cuerpo);
+        Assert.Equal(HttpStatusCode.OK, primero.StatusCode);
+        using (var json = JsonDocument.Parse(await primero.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(version + 1, json.RootElement.GetProperty("version").GetInt32());
+        }
+
+        // Mismo cuerpo, misma version: alguien ya guardo, asi que no se pisa.
+        var segundo = await bodeguero.PutAsJsonAsync($"/api/productos/{productoId}", cuerpo);
+        Assert.Equal(HttpStatusCode.Conflict, segundo.StatusCode);
+        using (var json = JsonDocument.Parse(await segundo.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("VERSION_DESACTUALIZADA", json.RootElement.GetProperty("codigo").GetString());
+            Assert.Equal(version + 1, json.RootElement.GetProperty("versionActual").GetInt32());
+        }
+
+        var invalido = await bodeguero.PutAsJsonAsync($"/api/productos/{productoId}", cuerpo with { precio = -1m, version = version + 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
     }
 
     [SkippableFact]

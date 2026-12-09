@@ -1,6 +1,8 @@
 using ComercialNova.Application.DTOs.Catalogo;
 using ComercialNova.Application.DTOs.Comunes;
+using ComercialNova.Api.Configuration;
 using ComercialNova.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ComercialNova.Api.Controllers;
@@ -27,6 +29,20 @@ public sealed class ProductosController : ControllerBase
     [ProducesResponseType(typeof(ProductoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public Task<ProductoDto> Obtener(long id, CancellationToken ct) => _catalogo.ObtenerProductoAsync(id, ct);
+
+    /// <summary>
+    /// Edita nombre, descripcion, precio y estado. El cuerpo lleva la <c>version</c> leida: si otro usuario
+    /// guardo antes, responde 409 <c>VERSION_DESACTUALIZADA</c> sin modificar nada.
+    /// </summary>
+    [HttpPut("{id:long}")]
+    [Authorize(Policy = Politicas.Catalogo)]
+    [ProducesResponseType(typeof(ProductoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public Task<ProductoDto> Actualizar(long id, ActualizarProductoRequest solicitud, CancellationToken ct) =>
+        _catalogo.ActualizarProductoAsync(id, solicitud, ct);
 }
 
 /// <summary>Clientes.</summary>

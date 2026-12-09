@@ -74,6 +74,25 @@ public sealed class ConcurrenciaException : ConflictoException
     }
 }
 
+/// <summary>
+/// Control optimista: el registro cambio desde que el usuario lo leyo (HTTP 409). El cliente debe recargar
+/// los datos actuales y decidir si vuelve a aplicar sus cambios.
+/// </summary>
+public sealed class VersionDesactualizadaException : ConflictoException
+{
+    public VersionDesactualizadaException(string recurso, long id, int versionEnviada, int versionActual)
+        : base("VERSION_DESACTUALIZADA",
+            $"Otro usuario modifico {recurso.ToLowerInvariant()} {id} mientras usted lo editaba " +
+            $"(version {versionEnviada}, ahora {versionActual}). Recargue los datos y vuelva a intentarlo.")
+    {
+        VersionEnviada = versionEnviada;
+        VersionActual = versionActual;
+    }
+
+    public int VersionEnviada { get; }
+    public int VersionActual { get; }
+}
+
 /// <summary>Stock insuficiente al reservar (HTTP 409).</summary>
 public sealed class StockInsuficienteException : ConflictoException
 {

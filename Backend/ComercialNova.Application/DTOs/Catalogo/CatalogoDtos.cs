@@ -19,6 +19,19 @@ public sealed class ProductoDto
     public DateTime CreadoEn { get; set; }
 }
 
+/// <summary>
+/// Cuerpo de <c>PUT /api/productos/{id}</c>. <see cref="Version"/> es la que el usuario leyo: si otro empleado
+/// guardo antes, la API responde 409 <c>VERSION_DESACTUALIZADA</c> y no pisa sus cambios (control optimista).
+/// </summary>
+public sealed class ActualizarProductoRequest
+{
+    public string Nombre { get; set; } = string.Empty;
+    public string? Descripcion { get; set; }
+    public decimal Precio { get; set; }
+    public bool Activo { get; set; }
+    public int Version { get; set; }
+}
+
 /// <summary>Filtros de <c>GET /api/productos</c>.</summary>
 public sealed class ProductoFiltro : PaginacionQuery
 {

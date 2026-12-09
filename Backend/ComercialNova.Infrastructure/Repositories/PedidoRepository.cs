@@ -179,14 +179,18 @@ internal static class AuditoriaSql
 {
     public static Task RegistrarAsync(BaseDatos db, NpgsqlConnection cn, NpgsqlTransaction tx, long usuarioId,
         long pedidoId, string accion, object detalle, CancellationToken ct) =>
+        RegistrarAsync(db, cn, tx, usuarioId, Domain.Entities.Auditoria.EntidadPedido, pedidoId, accion, detalle, ct);
+
+    public static Task RegistrarAsync(BaseDatos db, NpgsqlConnection cn, NpgsqlTransaction tx, long usuarioId,
+        string entidad, long registroId, string accion, object detalle, CancellationToken ct) =>
         cn.ExecuteAsync(db.Comando("""
             INSERT INTO nova.auditoria (usuario_id, entidad, registro_id, accion, detalle)
             VALUES (@UsuarioId, @Entidad, @RegistroId, @Accion, @Detalle::jsonb)
             """, new
         {
             UsuarioId = usuarioId,
-            Entidad = Domain.Entities.Auditoria.EntidadPedido,
-            RegistroId = pedidoId,
+            Entidad = entidad,
+            RegistroId = registroId,
             Accion = accion,
             Detalle = JsonSerializer.Serialize(detalle)
         }, ct, tx));

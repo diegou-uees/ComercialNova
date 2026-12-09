@@ -1,0 +1,5 @@
+# A diferencia de .dockerignore (imagen de la API), aqui si entran las pruebas y los scripts SQL.
+**/bin
+**/obj
+**/TestResults
+.vs

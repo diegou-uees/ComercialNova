@@ -47,6 +47,9 @@ public sealed class ProductoRepositoryFalso : IProductoRepository
 
     public Task<ProductoDto?> ObtenerAsync(long productoId, CancellationToken ct) => throw new NotSupportedException();
 
+    public Task ActualizarAsync(long productoId, ActualizarProductoRequest datos, long usuarioId, CancellationToken ct) =>
+        throw new NotSupportedException();
+
     public Task<IReadOnlyList<Producto>> ObtenerPorIdsAsync(IReadOnlyCollection<long> productoIds, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Producto>>(productoIds.Where(Productos.ContainsKey).Select(id => Productos[id]).ToList());
 }
