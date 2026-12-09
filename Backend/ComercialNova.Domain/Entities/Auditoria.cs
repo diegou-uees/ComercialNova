@@ -4,6 +4,7 @@ namespace ComercialNova.Domain.Entities;
 public sealed class Auditoria
 {
     public const string EntidadPedido = "PEDIDO";
+    public const string EntidadProducto = "PRODUCTO";
 
     public long AuditoriaId { get; set; }
     public long? UsuarioId { get; set; }

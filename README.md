@@ -119,6 +119,25 @@ docker compose down -v             # eliminar contenedores Y datos: la próxima 
 | Cambié el respaldo y no se cargan los datos nuevos | El respaldo solo se restaura con el volumen vacío: `docker compose down -v` y vuelva a levantar. |
 | En Windows, `restaurar-respaldo.sh` falla con `\r` | El archivo se convirtió a CRLF. El repositorio lo fuerza a LF con `.gitattributes`; vuelva a clonar o ejecute `git checkout -- Database/restaurar-respaldo.sh`. |
 
+### Pruebas
+
+Ejecutan las pruebas del backend contra un PostgreSQL desechable, sin tocar la base de la aplicación:
+
+```bash
+docker compose -f docker-compose.pruebas.yml run --rm --build pruebas
+```
+
+Solo las de concurrencia, con el detalle de cada intento (veinte vendedores por la última unidad y dos empleados
+editando el mismo producto):
+
+```bash
+./demo-concurrencia.sh
+```
+
+El script crea la base de prueba, corre las pruebas y la borra al terminar. Con `./demo-concurrencia.sh todas`
+corre las 87. Sin el script, después de los comandos de arriba se borra la base con
+`docker compose -f docker-compose.pruebas.yml down -v`.
+
 ## Despliegue en producción
 
 Cada merge a la rama `prod` se despliega solo en el servidor con GitHub Actions

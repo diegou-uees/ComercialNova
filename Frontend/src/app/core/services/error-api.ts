@@ -34,6 +34,7 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   PEDIDO_SIN_PRODUCTOS: 'El pedido no tiene productos.',
   PRODUCTO_INACTIVO: 'Uno o más productos dejaron de estar activos mientras se registraba el pedido.',
   DATOS_INACTIVOS: 'El cliente, la bodega o el usuario dejaron de estar activos.',
+  VERSION_DESACTUALIZADA: 'Otro usuario guardó cambios en este registro mientras usted lo editaba. Sus cambios no se guardaron.',
   CONCURRENCIA: 'Otra operación modificó los mismos datos al mismo tiempo. Actualice y vuelva a intentarlo.',
   DUPLICADO: 'El registro ya existe.',
 };

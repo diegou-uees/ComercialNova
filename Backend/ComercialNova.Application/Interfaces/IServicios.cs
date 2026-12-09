@@ -10,6 +10,7 @@ public interface ICatalogoService
 {
     Task<ResultadoPaginado<ProductoDto>> ListarProductosAsync(ProductoFiltro filtro, CancellationToken ct);
     Task<ProductoDto> ObtenerProductoAsync(long productoId, CancellationToken ct);
+    Task<ProductoDto> ActualizarProductoAsync(long productoId, ActualizarProductoRequest solicitud, CancellationToken ct);
     Task<ResultadoPaginado<ClienteDto>> ListarClientesAsync(ClienteFiltro filtro, CancellationToken ct);
     Task<ClienteDto> ObtenerClienteAsync(long clienteId, CancellationToken ct);
     Task<IReadOnlyList<BodegaDto>> ListarBodegasAsync(bool? activa, CancellationToken ct);

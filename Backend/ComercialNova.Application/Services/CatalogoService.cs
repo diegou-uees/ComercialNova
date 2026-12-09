@@ -12,12 +12,16 @@ public sealed class CatalogoService : ICatalogoService
     private readonly IProductoRepository _productos;
     private readonly IClienteRepository _clientes;
     private readonly IBodegaRepository _bodegas;
+    private readonly IUsuarioActual _usuario;
+    private readonly ActualizarProductoValidator _validadorProducto = new();
 
-    public CatalogoService(IProductoRepository productos, IClienteRepository clientes, IBodegaRepository bodegas)
+    public CatalogoService(IProductoRepository productos, IClienteRepository clientes, IBodegaRepository bodegas,
+        IUsuarioActual usuario)
     {
         _productos = productos;
         _clientes = clientes;
         _bodegas = bodegas;
+        _usuario = usuario;
     }
 
     public Task<ResultadoPaginado<ProductoDto>> ListarProductosAsync(ProductoFiltro filtro, CancellationToken ct)
@@ -28,6 +32,27 @@ public sealed class CatalogoService : ICatalogoService
 
     public async Task<ProductoDto> ObtenerProductoAsync(long productoId, CancellationToken ct) =>
         await _productos.ObtenerAsync(productoId, ct) ?? throw new RecursoNoEncontradoException("Producto", productoId);
+
+    /// <summary>
+    /// Edita un producto con control optimista: el UPDATE solo se aplica si la version no cambio desde que
+    /// el usuario la leyo. Si dos empleados guardan a la vez, el segundo recibe 409 VERSION_DESACTUALIZADA.
+    /// </summary>
+    public async Task<ProductoDto> ActualizarProductoAsync(long productoId, ActualizarProductoRequest solicitud, CancellationToken ct)
+    {
+        _validadorProducto.ValidarOLanzar(solicitud);
+        var usuarioId = _usuario.UsuarioIdRequerido();
+        var datos = new ActualizarProductoRequest
+        {
+            Nombre = solicitud.Nombre.Trim(),
+            Descripcion = string.IsNullOrWhiteSpace(solicitud.Descripcion) ? null : solicitud.Descripcion.Trim(),
+            Precio = solicitud.Precio,
+            Activo = solicitud.Activo,
+            Version = solicitud.Version
+        };
+
+        await _productos.ActualizarAsync(productoId, datos, usuarioId, ct);
+        return await ObtenerProductoAsync(productoId, ct);
+    }
 
     public Task<ResultadoPaginado<ClienteDto>> ListarClientesAsync(ClienteFiltro filtro, CancellationToken ct)
     {

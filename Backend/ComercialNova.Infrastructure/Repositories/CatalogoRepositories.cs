@@ -1,5 +1,6 @@
 using ComercialNova.Application.DTOs.Catalogo;
 using ComercialNova.Application.DTOs.Comunes;
+using ComercialNova.Application.Exceptions;
 using ComercialNova.Application.Interfaces;
 using ComercialNova.Domain.Entities;
 using ComercialNova.Infrastructure.Data;
@@ -61,6 +62,35 @@ public sealed class ProductoRepository : IProductoRepository
                 WHERE producto_id = ANY(@Ids)
                 """, new { Ids = productoIds.ToArray() }, ct));
             return filas.AsList();
+        }, ct);
+
+    public Task ActualizarAsync(long productoId, ActualizarProductoRequest datos, long usuarioId, CancellationToken ct) =>
+        _db.EnTransaccionAsync(async (cn, tx) =>
+        {
+            // Control optimista: "AND version = @Version" hace que el UPDATE no afecte filas si otro usuario
+            // guardo antes. Si dos transacciones llegan a la vez, la segunda espera el bloqueo de fila y, en
+            // READ COMMITTED, reevalua la condicion sobre la version ya confirmada: no encuentra la fila.
+            var nuevaVersion = await cn.ExecuteScalarAsync<int?>(_db.Comando("""
+                UPDATE nova.producto
+                SET nombre = @Nombre, descripcion = @Descripcion, precio = @Precio, activo = @Activo,
+                    version = version + 1
+                WHERE producto_id = @ProductoId AND version = @Version
+                RETURNING version
+                """, new { ProductoId = productoId, datos.Nombre, datos.Descripcion, datos.Precio, datos.Activo, datos.Version }, ct, tx));
+
+            if (nuevaVersion is null)
+            {
+                var actual = await cn.ExecuteScalarAsync<int?>(_db.Comando(
+                    "SELECT version FROM nova.producto WHERE producto_id = @ProductoId",
+                    new { ProductoId = productoId }, ct, tx));
+                throw actual is null
+                    ? new RecursoNoEncontradoException("Producto", productoId)
+                    : new VersionDesactualizadaException("Producto", productoId, datos.Version, actual.Value);
+            }
+
+            await AuditoriaSql.RegistrarAsync(_db, cn, tx, usuarioId, Auditoria.EntidadProducto, productoId, "MODIFICAR",
+                new { versionAnterior = datos.Version, versionNueva = nuevaVersion, datos.Nombre, datos.Precio, datos.Activo }, ct);
+            return nuevaVersion.Value;
         }, ct);
 }
 

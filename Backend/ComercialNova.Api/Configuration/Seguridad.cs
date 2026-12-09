@@ -15,6 +15,7 @@ public static class Politicas
     public const string Cobros = "Cobros";
     public const string Bodega = "Bodega";
     public const string Cancelacion = "Cancelacion";
+    public const string Catalogo = "Catalogo";
 }
 
 public static class ClaimsNova
@@ -72,6 +73,8 @@ public static class SeguridadExtensions
             opciones.AddPolicy(Politicas.Cobros, p => p.Combine(usuarioValido)
                 .RequireRole(RolesSistema.Vendedor, RolesSistema.Administrador));
             opciones.AddPolicy(Politicas.Bodega, p => p.Combine(usuarioValido)
+                .RequireRole(RolesSistema.Bodeguero, RolesSistema.Administrador));
+            opciones.AddPolicy(Politicas.Catalogo, p => p.Combine(usuarioValido)
                 .RequireRole(RolesSistema.Bodeguero, RolesSistema.Administrador));
             opciones.AddPolicy(Politicas.Cancelacion, p => p.Combine(usuarioValido)
                 .RequireRole(RolesSistema.Vendedor, RolesSistema.Administrador));
