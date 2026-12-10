@@ -30,7 +30,7 @@ Compruebe la instalación con `docker compose version`.
 1. Clone el repositorio y entre a la carpeta:
 
    ```bash
-   git clone <url-del-repositorio>
+   git clone https://github.com/diegou-uees/ComercialNova.git
    cd ComercialNova
    ```
 
