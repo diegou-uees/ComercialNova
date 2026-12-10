@@ -35,6 +35,7 @@ public static class SeguridadExtensions
     {
         var jwt = new JwtNova(configuration);
         services.AddSingleton(jwt);
+        services.AddSingleton<IEmisorToken>(jwt);
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(opciones =>
             {

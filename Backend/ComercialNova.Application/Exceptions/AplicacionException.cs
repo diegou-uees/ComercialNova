@@ -135,8 +135,8 @@ public sealed class StockInsuficienteException : ConflictoException
 /// <summary>El usuario autenticado no pudo resolverse (HTTP 401).</summary>
 public sealed class NoAutenticadoException : AplicacionException
 {
-    public NoAutenticadoException()
-        : base("NO_AUTENTICADO", "Se requiere un usuario autenticado y activo.")
+    public NoAutenticadoException(string mensaje = "Se requiere un usuario autenticado y activo.")
+        : base("NO_AUTENTICADO", mensaje)
     {
     }
 }

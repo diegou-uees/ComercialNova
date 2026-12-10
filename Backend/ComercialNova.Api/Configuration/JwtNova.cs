@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using ComercialNova.Application.Interfaces;
 namespace ComercialNova.Api.Configuration;
-public sealed class JwtNova
+public sealed class JwtNova : IEmisorToken
 {
     public const string Emisor = "comercialnova";
     public const string Audiencia = "comercialnova-api";

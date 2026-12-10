@@ -21,6 +21,10 @@ public static class DependencyInjection
         services.AddScoped<IPedidoService, PedidoService>();
         services.AddScoped<IFacturaService, FacturaService>();
         services.AddScoped<IVencimientoReservasService, VencimientoReservasService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAdministracionService, AdministracionService>();
+        services.AddScoped<IMovimientoManualService, MovimientoManualService>();
+        services.AddScoped<IReservaService, ReservaService>();
         return services;
     }
 }

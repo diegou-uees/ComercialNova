@@ -135,7 +135,7 @@ editando el mismo producto):
 ```
 
 El script crea la base de prueba, corre las pruebas y la borra al terminar. Con `./demo-concurrencia.sh todas`
-corre las 87. Sin el script, después de los comandos de arriba se borra la base con
+corre todas (102 al 2026-12-10). Sin el script, después de los comandos de arriba se borra la base con
 `docker compose -f docker-compose.pruebas.yml down -v`.
 
 ## Despliegue en producción

@@ -46,6 +46,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSeguridadComercialNova(builder.Configuration);
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<ComercialNova.Application.Interfaces.CredencialUsuario>, Microsoft.AspNetCore.Identity.PasswordHasher<ComercialNova.Application.Interfaces.CredencialUsuario>>();
+builder.Services.AddScoped<ComercialNova.Application.Interfaces.IHashClaves, ComercialNova.Api.Configuration.HashClavesIdentity>();
 builder.Services.AddSwaggerComercialNova();
 builder.Services.AddVencimientoReservas(builder.Configuration);
 

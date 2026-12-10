@@ -10,6 +10,21 @@ namespace ComercialNova.Tests.Fakes;
 
 // Dobles de prueba en memoria, sin bibliotecas de mocking.
 
+/// <summary>Hash de prueba: "hash:" + clave. Acepta además la clave "correcta" para cualquier usuario sembrado.</summary>
+public sealed class HashClavesFalso : IHashClaves
+{
+    public const string ClaveSembrada = "correcta";
+    public string Calcular(CredencialUsuario usuario, string clave) => "hash:" + clave;
+    public bool Verificar(CredencialUsuario usuario, string clave) =>
+        usuario.ClaveHash == "hash:" + clave || (clave == ClaveSembrada && !usuario.ClaveHash.StartsWith("hash:"));
+}
+
+public sealed class EmisorTokenFalso : IEmisorToken
+{
+    public (string Token, DateTime ExpiraEn) Emitir(CredencialUsuario usuario) =>
+        ("token-de-" + usuario.UsuarioId, new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+}
+
 public sealed class UsuarioActualFalso : IUsuarioActual
 {
     public long? UsuarioId { get; set; } = 2;

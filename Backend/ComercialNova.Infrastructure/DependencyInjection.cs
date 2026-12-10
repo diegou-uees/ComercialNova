@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<ICredencialesRepository, CredencialesRepository>();
         services.AddScoped<IAdministracionRepository, AdministracionRepository>();
         services.AddScoped<IMovimientoManualRepository, MovimientoManualRepository>();
+        services.AddScoped<IReservaConsultaRepository, ReservaConsultaRepository>();
         return services;
     }
 }

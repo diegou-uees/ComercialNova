@@ -275,7 +275,7 @@ El entorno donde se generó la solución no tenía acceso a NuGet. Por eso:
 | Flujo crear → reserva fallida con rollback → pago → factura → entrega → Kardex, y carrera por la última unidad | Ejecutado en PostgreSQL; resultados coinciden con lo que afirman las pruebas |
 | Compilación de las 5 capas (nullable activo, advertencias como errores) | Correcta, **contra sustitutos de las firmas** de Dapper, Npgsql, Swashbuckle, JwtBearer y xUnit |
 | 49 casos unitarios (validadores, servicio, dominio, traductor de errores, ProblemDetails) | Ejecutados y aprobados con un ejecutor propio |
-| `dotnet build` / `dotnet test` con los paquetes reales, en Docker con PostgreSQL 18 (`docker-compose.pruebas.yml`) | 87 pruebas aprobadas, incluidas las de integración y HTTP (2026-12-07) |
+| `dotnet build` / `dotnet test` con los paquetes reales, en Docker con PostgreSQL 18 (`docker-compose.pruebas.yml`) | 102 pruebas aprobadas, incluidas las de integración y HTTP (2026-12-10) |
 
 ## Limitaciones del prototipo
 
